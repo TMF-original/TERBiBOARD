@@ -171,6 +171,27 @@ textarea.wbedit{position:absolute;left:0;top:0;margin:0;border:1px dashed #18623
 #tmrOut.done,#timerMini.done{color:#b3261e;border-color:#b3261e}
 .tb-blink{animation:tbBlink .5s steps(1) infinite}
 @keyframes tbBlink{50%{background:#b3261e;color:#fff}}
+/* v10.1: Namenslisten */
+.seg{display:inline-flex;border:1px solid #186238;border-radius:6px;overflow:hidden;margin:2px 0 8px}
+.seg button{border:0;background:#fff;color:#186238;padding:5px 16px;font-size:14px;cursor:pointer}
+.seg button.active{background:#186238;color:#fff}
+.dlg:not(.names-mode) .names-only,.dlg.names-mode .num-only,.nl.editing{display:none!important}
+.dlg.nl-editing .dlg-body>:not(.seg):not(#nlEdit){display:none!important}
+.nl-bar{flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px}
+.nl-bar select{flex:1 1 170px;min-width:0;font-size:15px;padding:4px}
+.tool .nl-bar button.warn{background:#b3261e;color:#fff;border:1px solid #b3261e;border-radius:4px}
+.nl-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 4px}
+.nl-fold{border:0;background:none;color:#186238;font-size:14px;cursor:pointer;padding:2px 0}
+.nl-allnone button{margin-left:4px;padding:3px 10px;cursor:pointer}
+.nl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:4px;max-height:34vh;overflow:auto;margin:0 0 8px}
+.nl-grid label{display:flex;align-items:center;gap:6px;padding:5px 6px;border:1px solid #c9dfb2;border-radius:6px;background:#fff;font-size:15px;cursor:pointer;user-select:none;min-width:0}
+.nl-grid label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nl-grid input{width:20px;height:20px;flex:0 0 auto;margin:0;accent-color:#186238}
+.nl-grid label.off{background:#f2f2f2;border-color:#ddd;color:#999;text-decoration:line-through}
+.nl-edit label{display:flex;flex-direction:column;gap:3px;font-size:13px;margin:0 0 8px}
+.nl-edit input[type=text]{font-size:16px;padding:4px 6px}
+.nl-edit textarea{width:100%;box-sizing:border-box;min-height:12em;font:16px/1.35 system-ui,"Segoe UI",Arial,sans-serif;padding:6px;resize:vertical}
+.big-out.nm{font-size:60px;overflow-wrap:anywhere;padding:16px 8px}
 #printArea{display:none}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff;display:block}

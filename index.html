@@ -102,8 +102,8 @@
       <dt>Zoom</dt><dd>Zeile „Zoom“ im Panel (− / + / ↔), Strg+Mausrad, Strg+Plus / Strg+Minus, Strg+0 = 100 %; auf dem Tablet mit zwei Fingern. Nur die Anzeige wird größer oder kleiner – Datei und Druck bleiben unverändert. 100 % füllt die Fensterbreite. Neue Boards haben immer dieselbe Breite (1460), ältere behalten ihre.</dd>
       <dt>Text ziehen</dt><dd>Im Text-Werkzeug ein Feld aufziehen: feste Breite, der Text bricht automatisch um. Bei ausgewähltem Textfeld ändern die runden Seitengriffe die Breite.</dd>
       <dt>J</dt><dd>JavaScript-Rechner</dd>
-      <dt>W</dt><dd>Zufallszahl ziehen (Bereich 0–40, wahlweise ohne Wiederholung), Panel „Extras → Zufallszahl“</dd>
-      <dt>Shift+G</dt><dd>Gruppen bilden: Zahlen 1 bis Kinderzahl zufällig auf Gruppen fester Größe verteilen, übrige Zahlen kommen in die Restgruppe</dd>
+      <dt>W</dt><dd>Zufallswahl: Zahl (Bereich 0–40) oder Namen aus einer Namensliste ziehen, wahlweise ohne Wiederholung, Panel „Extras → Zufallswahl“</dd>
+      <dt>Shift+G</dt><dd>Gruppen bilden: Zahlen 1 bis Kinderzahl oder die Anwesenden einer Namensliste zufällig auf Gruppen fester Größe verteilen, übrige kommen in die Restgruppe</dd>
       <dt>Shift+T</dt><dd>Countdown-Timer: läuft weiter, wenn der Dialog zu ist (kleine Anzeige oben rechts, Klick öffnet ihn wieder); am Ende Blinken und Gong (abschaltbar)</dd>
       <dt>SVG-Code</dt><dd>Panel „Datei → SVG-Code“: zeigt den Code des Tafelbilds zum Ansehen und Kopieren (klein oder vollständig bearbeitbar)</dd>
       <dt>B</dt><dd>Backups anzeigen (Strg+B: Backup jetzt)</dd>
@@ -140,24 +140,36 @@
 </div>
 
 <div id="dlgRand" class="dlg">
-  <div class="dlg-head">Zufallszahl <button class="x">×</button></div>
+  <div class="dlg-head">Zufallswahl <button class="x">×</button></div>
   <div class="dlg-body tool">
+    <div class="seg" data-tool="rand"><button data-m="num">Zahlen</button><button data-m="names">Namen</button></div>
+    <div id="nlRand" class="nl names-only"></div>
     <div class="row tool-row">
-      <label>von <input id="randFrom" type="number" min="0" max="40" value="1"></label>
-      <label>bis <input id="randTo" type="number" min="0" max="40" value="25"></label>
+      <label class="num-only">von <input id="randFrom" type="number" min="0" max="40" value="1"></label>
+      <label class="num-only">bis <input id="randTo" type="number" min="0" max="40" value="25"></label>
       <label class="chk"><input id="randNoRep" type="checkbox"> ohne Wiederholung</label>
     </div>
     <div id="randOut" class="big-out">–</div>
     <div class="row"><button id="randGo" class="primary">Ziehen (Enter)</button><button id="randReset">Zurücksetzen</button><button id="randInsert">Als Text einfügen</button></div>
     <p id="randInfo" class="small"></p>
+    <div id="nlEdit" class="nl-edit" hidden>
+      <label>Name der Liste <input id="nlName" type="text" maxlength="40" placeholder="z. B. 9f GL" autocomplete="off"></label>
+      <label>Namen – einer pro Zeile (Einfügen aus der Zwischenablage geht auch)
+        <textarea id="nlText" rows="10" spellcheck="false" placeholder="Aylin&#10;Ben&#10;Can"></textarea></label>
+      <p id="nlCount" class="small"></p>
+      <div class="row"><button id="nlSave" class="primary">Speichern (Strg+Enter)</button><button id="nlCancel">Abbrechen</button><button id="nlLoad">Aus Datei laden …</button></div>
+      <p class="small">Die Liste wird nur in diesem Browser gespeichert, nicht in der Board-Datei.</p>
+    </div>
   </div>
 </div>
 
 <div id="dlgGroups" class="dlg">
   <div class="dlg-head">Gruppen bilden <button class="x">×</button></div>
   <div class="dlg-body tool">
+    <div class="seg" data-tool="grp"><button data-m="num">Zahlen</button><button data-m="names">Namen</button></div>
+    <div id="nlGrp" class="nl names-only"></div>
     <div class="row tool-row">
-      <label>Kinder <input id="grpKids" type="number" min="1" max="40" value="23"></label>
+      <label class="num-only">Kinder <input id="grpKids" type="number" min="1" max="40" value="23"></label>
       <label>Gruppen <input id="grpCount" type="number" min="1" max="40" value="4"></label>
       <label>à <input id="grpSize" type="number" min="1" max="40" value="5"></label>
     </div>
@@ -248,6 +260,7 @@
 <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden>
 <input type="file" id="htmlInput" accept=".html,.htm,text/html,image/*" multiple hidden>
 <input type="file" id="svgInput" accept=".svg,image/svg+xml" hidden>
+<input type="file" id="nlFile" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
 
 <script src="katex.min.js"></script>
 <script src="app.js"></script>
