@@ -1,4 +1,4 @@
-# TERBiBOARD (Version 10.0, Stand 2026-11-25)
+# TERBiBOARD (Version 10.1, Stand 2026-11-28)
 
 Eigenständiges Whiteboard nach dem Vorbild von Weitzboard, komplett neu geschrieben (kein Original-Code).
 © 2026 DocTERBi (TERBi Teaching) ☺ · freie Bildungsressource unter der **GNU General Public License v3.0** (`GPL-3.0-only`, siehe `LICENSE`).
@@ -175,6 +175,16 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 - Zufallszahlen über `crypto.getRandomValues` (gleichverteilt). Die Einstellungen werden im Browser gemerkt (`localStorage`, Schlüssel `terbiboard.rand`, `.groups`, `.timer`). Die Dialoge bleiben wie der Rechner offen, wenn auf dem Board geschrieben wird.
 - Tasten: W war frei; G und T behalten ihre Funktion (Gitter, Text), nur mit Shift öffnen sie Gruppen bzw. Timer.
 
+## Version 10.1 – Namenslisten für Zufallswahl und Gruppen
+
+- **Umschalter Zahlen | Namen** in *Zufallswahl* (W, bisher „Zufallszahl“) und *Gruppen bilden* (Shift+G). Mit „Zahlen“ arbeiten beide wie in v10.0; die Wahl merkt sich der Browser.
+- **Namenslisten anlegen:** „+ Neue Liste …“ im Auswahlfeld öffnet ein Eingabefeld (Listenname, ein Name pro Zeile, Einfügen aus der Zwischenablage möglich, Strg+Enter speichert). „Aus Datei …“ lädt .txt oder .md (UTF-8 oder Windows-1252). Dabei werden Aufzählungszeichen, Checkboxen, Überschriften, YAML-Kopf, Codeblöcke, Kommentare sowie Kopf- und Trennzeilen von Tabellen entfernt; aus Tabellen zählt die erste nicht-numerische Spalte. Doppelte Namen kommen nur einmal vor, Zeilen über 60 Zeichen werden übersprungen. Das Ergebnis steht vor dem Speichern im Eingabefeld. Speichern unter einem vorhandenen Listennamen aktualisiert diese Liste.
+- **Listen verwalten:** Bearbeiten, „Als .txt sichern“ (Chrome/Edge mit Speichern-Dialog, sonst Download) zum Übertragen auf andere Geräte, Löschen mit zweitem Klick zur Bestätigung.
+- **Anwesenheit:** Häkchen je Name, „Alle“/„Keine“, Zähler, Namensfeld einklappbar. Gilt für beide Werkzeuge gemeinsam und wird nicht gespeichert: Nach einem Listenwechsel oder Neuladen sind wieder alle anwesend.
+- **Zufallswahl mit Namen:** zieht nur Anwesende. „Ohne Wiederholung“ zeigt „Schon dran“; wenn alle Anwesenden dran waren, beginnt eine neue Runde.
+- **Gruppen mit Namen:** Die Kinderzahl ist die Zahl der Anwesenden; Namen innerhalb einer Gruppe alphabetisch, Restgruppe wie bisher.
+- **Datenschutz:** Namenslisten liegen nur im `localStorage` des jeweiligen Browsers (Schlüssel `terbiboard.names`), nie in Board-Dateien oder Backups – außer ein Ergebnis wird mit „Als Text einfügen“ aufs Board gesetzt.
+
 ## Lizenz
 
 - TERBiBOARD ist freie Software unter der **GNU General Public License v3.0** (`GPL-3.0-only`): Jede und jeder darf das Board nutzen, kopieren, verändern und weitergeben. Bedingungen: Copyright- und Lizenzhinweise bleiben erhalten (Herkunft wird genannt), und veränderte Fassungen werden ebenfalls unter der GPL-3.0 mit Quelltext weitergegeben. Keine Gewährleistung.
@@ -183,6 +193,7 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 
 ## Änderungsprotokoll
 
+- **v10.1 (2026-11-28):** Namenslisten für Zufallswahl und Gruppen bilden: Umschalter Zahlen | Namen, Listen eintippen oder aus .txt/.md laden, Anwesenheit per Häkchen, Sichern als .txt, Löschen mit Bestätigung. „Zufallszahl“ heißt jetzt „Zufallswahl“. Hilfe und Handbuch ergänzt. Einzeldatei neu erzeugt.
 - **v10.0 (2026-11-25):** Neue Werkzeuge Zufallszahl (W), Gruppen bilden (Shift+G) und Countdown-Timer (Shift+T) mit Mini-Anzeige; Panel „Extras“, Hilfe und Handbuch (neuer Abschnitt 11) ergänzt. Einzeldatei neu erzeugt.
 - **v9.9 (2026-11-04):** Auto-Backup schließt kein offenes Textfeld mehr (wird verschoben und danach nachgeholt); Stiftstärke beim Start, bei „Neu“ und beim Öffnen immer „mittel“ (3). README ohne lokale Pfade und interne Arbeitsabläufe. Handbuch angepasst. Einzeldatei neu erzeugt.
 - **v9.8 (2026-11-02):** Hinweis „Chrome/Edge an interaktiven Tafeln“ (Handbuch, README); installierte App öffnet .svg-Dateien per Doppelklick/„Öffnen mit“ (`file_handlers` im Manifest, `launchQueue` in `app.js`). Einzeldatei neu erzeugt.

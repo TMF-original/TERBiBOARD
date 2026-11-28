@@ -18,7 +18,7 @@
 
 // ===================================================================== Grundlagen
 const NS = 'http://www.w3.org/2000/svg', XH = 'http://www.w3.org/1999/xhtml';
-const VERSION = '2026-11-25';
+const VERSION = '2026-11-28';
 const COLORS = ['#FFFFFF','#000000','#DDDDDD','#CC6677','#882255','#117733','#88CCEE','#332288','#999933','#DDCC77'];
 const TEXT_FONT = 'system-ui,"Segoe UI",Arial,sans-serif';
 const $ = id => document.getElementById(id);
@@ -1314,7 +1314,7 @@ const GROUPS = [
   ['file', 'Datei', [['newb', '✦', 'Neu'], ['saveAs', '⇲', 'Speichern unter'], ['compact', '⇩', 'Export klein'], ['svgcode', '&lt;/&gt;', 'SVG-Code'], ['copyimg', '📷', 'Als Bild kopieren'],
       ['backups', '🕘', 'Backups'], ['backupNow', '⟳', 'Backup jetzt']]],
   ['extra', 'Extras', [['mirror', '⧉', 'Zweites Fenster'], ['follow', '⇵', 'Scrollen koppeln'], ['finger', '☝', 'Finger zeichnet'],
-      ['calc', '∑', 'Rechner'], ['rand', '🎲', 'Zufallszahl'], ['groups', '👥', 'Gruppen bilden'], ['timer', '⏱', 'Timer'], ['help', '?', 'Hilfe']]],
+      ['calc', '∑', 'Rechner'], ['rand', '🎲', 'Zufallswahl'], ['groups', '👥', 'Gruppen bilden'], ['timer', '⏱', 'Timer'], ['help', '?', 'Hilfe']]],
 ];
 const KEYHINT = { draw: 'S', select: 'A', text: 'T', erase: 'D', erase2: 'Shift+D', undo: 'Z', redo: 'Y', del: 'Rücktaste', copy: 'C', cut: 'X',
   paste: 'Strg+V', all: 'Strg+A', straight: 'H', arc: 'K', mirror: 'F', rotR: 'R', rotL: 'L', thicker: '+', thinner: '−', extend: 'E',
@@ -1984,8 +1984,195 @@ function clampInt(el, lo, hi, def, write = true) {
 function lsGet(k, d) { try { const v = localStorage.getItem('terbiboard.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
 function lsSet(k, v) { try { localStorage.setItem('terbiboard.' + k, JSON.stringify(v)); } catch (e) { /* egal */ } }
 
-// ---- Zufallszahl (W): Bereich 0–40, wahlweise ohne Wiederholung
-const rnd = { pool: null, key: '', drawn: [], last: null, rolling: false };
+// ---- v10.1: Namenslisten (gemeinsam für Zufallswahl und Gruppen) – nur im Browser gespeichert, nie im Board
+const nl = { data: lsGet('names', { lists: [], cur: '' }), absent: new Set(), fold: !!lsGet('namesFold', false),
+             editIn: null, editOrig: null, delArm: 0, fileTool: 'rand', fileNote: '' };
+if (!nl.data || !Array.isArray(nl.data.lists)) nl.data = { lists: [], cur: '' };
+const NL_TOOLS = { rand: 'dlgRand', grp: 'dlgGroups' }, NL_BOX = { rand: 'nlRand', grp: 'nlGrp' };
+function nlStore() { lsSet('names', nl.data); }
+function nlCur() { return nl.data.lists.find(l => l.name === nl.data.cur) || nl.data.lists[0] || null; }
+function nlPresent() { const l = nlCur(); return l ? l.items.filter(n => !nl.absent.has(n)) : []; }
+function nlMode(tool) { return $(NL_TOOLS[tool]).classList.contains('names-mode'); }
+function nlEsc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+// Text (.txt/.md oder eingetippt) -> Namen: ein Name pro Zeile, Markdown-Beiwerk wird entfernt
+function nlParse(text) {
+  let lines = String(text).replace(/^﻿/, '').split(/\r\n?|\n/);
+  if (lines.length && lines[0].trim() === '---') {                   // YAML-Kopf überspringen
+    const e = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(l));
+    if (e > 0) lines = lines.slice(e + 1);
+  }
+  const items = [], seen = new Set(), sep = s => /^\|?[\s:|-]+\|?$/.test(s) && s.includes('-');
+  let dup = 0, long = 0, fence = false, cmt = false;
+  for (let i = 0; i < lines.length; i++) {
+    let s = lines[i].trim();
+    if (/^(```|~~~)/.test(s)) { fence = !fence; continue; }
+    if (fence) continue;
+    if (cmt) { if (s.includes('-->')) cmt = false; continue; }
+    if (s.startsWith('<!--')) { if (!s.includes('-->')) cmt = true; continue; }
+    if (!s || /^#{1,6}(\s|$)/.test(s) || /^([-*_]\s*){3,}$/.test(s) || s.startsWith('>')) continue;
+    if (s.startsWith('|')) {                                          // Tabelle: Kopf- und Trennzeile weg, erste Textspalte
+      if (sep(s) || sep((lines[i + 1] || '').trim())) continue;
+      s = s.split('|').map(c => c.trim()).find(c => c && !/^\d+[.)]?$/.test(c)) || '';
+    }
+    s = s.replace(/^([-*+]|\d+[.)])\s+/, '').replace(/^\[[ xX]\]\s*/, '')
+         .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (m, a, b) => b || a).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+         .replace(/\*\*|__|`/g, '').replace(/^[*_]+|[*_]+$/g, '').trim();
+    if (!s) continue;
+    if (s.length > 60) { long++; continue; }
+    const k = s.toLocaleLowerCase('de');
+    if (seen.has(k)) { dup++; continue; }
+    seen.add(k); items.push(s);
+  }
+  return { items, dup, long };
+}
+function nlRender(tool) {
+  const box = $(NL_BOX[tool]), l = nlCur(), grid = box.querySelector('.nl-grid'), top = grid ? grid.scrollTop : 0;
+  box.classList.toggle('editing', nl.editIn === tool);
+  let h = '<div class="row nl-bar"><select class="nl-sel" title="Namensliste wählen">'
+    + (l ? '' : '<option value="-" disabled selected>– keine Liste –</option>')
+    + nl.data.lists.map(x => `<option value="${nlEsc(x.name)}"${x === l ? ' selected' : ''}>${nlEsc(x.name)} (${x.items.length})</option>`).join('')
+    + '<option value="">+ Neue Liste …</option></select>'
+    + (l ? '<button data-a="edit">Bearbeiten</button>' : '') + '<button data-a="file">Aus Datei …</button>'
+    + (l ? '<button data-a="txt" title="Liste als Textdatei speichern (für andere Geräte)">Als .txt sichern</button><button data-a="del">Löschen</button>' : '')
+    + '</div>';
+  if (!l) h += '<p class="small">Noch keine Namensliste. Über „+ Neue Liste …“ Namen eintippen oder einfügen, oder mit „Aus Datei …“ eine .txt- oder .md-Datei laden.</p>';
+  else {
+    const pres = l.items.filter(n => !nl.absent.has(n)).length;
+    h += `<div class="nl-head"><button data-a="fold" class="nl-fold" title="Namen ein-/ausklappen">${nl.fold ? '▸' : '▾'} Anwesend: <b>${pres}</b> von ${l.items.length}</button>`
+      + '<span class="nl-allnone"><button data-a="all">Alle</button><button data-a="none">Keine</button></span></div>';
+    if (!nl.fold) h += '<div class="nl-grid">' + l.items.map((n, i) => { const off = nl.absent.has(n);
+      return `<label class="${off ? 'off' : ''}"><input type="checkbox" data-i="${i}"${off ? '' : ' checked'}><span title="${nlEsc(n)}">${nlEsc(n)}</span></label>`; }).join('') + '</div>';
+  }
+  box.innerHTML = h;
+  const g2 = box.querySelector('.nl-grid'); if (g2) g2.scrollTop = top;
+}
+function nlRenderAll() { nlRender('rand'); nlRender('grp'); }
+function nlChanged(newList) {
+  if (newList) { nl.absent.clear(); rnd.nDrawn = []; $('grpOut').innerHTML = ''; grpText = ''; }
+  nlRenderAll();
+  if (nlMode('rand')) rndInfo();
+  if (nlMode('grp')) grpCheck();
+}
+function nlSetMode(tool, names) {
+  const d = $(NL_TOOLS[tool]);
+  if (!names && nl.editIn === tool) nlEditClose();
+  d.classList.toggle('names-mode', names);
+  d.querySelectorAll('.seg button').forEach(b => b.classList.toggle('active', (b.dataset.m === 'names') === names));
+  const m = lsGet('namesMode', {}); m[tool] = names; lsSet('namesMode', m);
+  nlRender(tool);
+  if (tool === 'rand') { rndReset(); rnd.last = null; $('randOut').textContent = '–'; $('randOut').classList.toggle('nm', names); }
+  else { $('grpOut').innerHTML = ''; grpText = ''; grpCheck(); }
+}
+function nlEdit(tool, l, preset) {
+  if (nl.editIn && nl.editIn !== tool) nlEditClose();
+  nl.editIn = tool; nl.editOrig = l ? l.name : null;
+  const src = preset || l;
+  $('nlName').value = src ? src.name : '';
+  $('nlText').value = src ? src.items.join('\n') : '';
+  $(NL_BOX[tool]).insertAdjacentElement('afterend', $('nlEdit'));
+  $('nlEdit').hidden = false; $(NL_TOOLS[tool]).classList.add('nl-editing');
+  nlRender(tool); nlCount();
+  setTimeout(() => (src ? $('nlText') : $('nlName')).focus(), 0);
+}
+function nlEditClose() {
+  const t = nl.editIn; if (!t) return;
+  nl.editIn = null; nl.editOrig = null; nl.fileNote = '';
+  $(NL_TOOLS[t]).classList.remove('nl-editing'); $('nlEdit').hidden = true;
+  nlRender(t);
+}
+function nlCount() {
+  const r = nlParse($('nlText').value);
+  $('nlCount').textContent = `${r.items.length} Name${r.items.length === 1 ? '' : 'n'} erkannt`
+    + (r.dup ? ` · ${r.dup} doppelt (wird nur einmal übernommen)` : '') + (r.long ? ` · ${r.long} Zeile${r.long === 1 ? '' : 'n'} zu lang (über 60 Zeichen, wird übersprungen)` : '')
+    + (nl.fileNote ? ' · ' + nl.fileNote : '');
+}
+function nlEditSave() {
+  const name = $('nlName').value.trim().slice(0, 40), r = nlParse($('nlText').value);
+  if (!name) { toast('Bitte einen Namen für die Liste eingeben'); $('nlName').focus(); return; }
+  if (!r.items.length) { toast('Die Liste enthält keine Namen'); $('nlText').focus(); return; }
+  const lists = nl.data.lists, old = nl.editOrig !== null ? lists.find(x => x.name === nl.editOrig) : null,
+        clash = lists.find(x => x.name === name && x !== old);
+  if (clash && old) { toast(`Es gibt schon eine Liste „${name}“ – bitte anderen Namen wählen`); $('nlName').focus(); return; }
+  if (old) { old.name = name; old.items = r.items; toast(`Liste „${name}“ gespeichert`); }
+  else if (clash) { clash.items = r.items; toast(`Liste „${name}“ aktualisiert`); }
+  else { lists.push({ name, items: r.items }); toast(`Liste „${name}“ angelegt`); }
+  nl.data.cur = name; nlStore();
+  nlEditClose(); nlChanged(true);
+}
+function nlPickFile(tool) { nl.fileTool = tool; const f = $('nlFile'); f.value = ''; f.click(); }
+$('nlFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const buf = await file.arrayBuffer(); let text;
+  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (err) { text = new TextDecoder('windows-1252').decode(buf); }
+  const r = nlParse(text);
+  if (!r.items.length) { toast('In der Datei wurden keine Namen gefunden'); return; }
+  nl.fileNote = `aus „${file.name}“` + (r.dup ? `, ${r.dup} doppelte entfernt` : '') + (r.long ? `, ${r.long} lange Zeile${r.long === 1 ? '' : 'n'} übersprungen` : '');
+  const base = file.name.replace(/\.(txt|md|markdown)$/i, '').replace(/_+/g, ' ').trim().slice(0, 40);
+  if (nl.editIn) {                                                 // aus dem Eingabefeld heraus: nur die Namen ersetzen
+    $('nlText').value = r.items.join('\n'); if (!$('nlName').value.trim()) $('nlName').value = base; nlCount();
+  } else nlEdit(nl.fileTool, null, { name: base, items: r.items });
+});
+async function nlExport(l) {
+  const data = '﻿' + l.items.join('\r\n') + '\r\n',
+        name = 'namensliste_' + l.name.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_') + '.txt';
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'Textdatei', accept: { 'text/plain': ['.txt'] } }] });
+      const w = await h.createWritable(); await w.write(data); await w.close(); toast('Liste gesichert'); return;
+    } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(new Blob([data], { type: 'text/plain;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function nlAction(tool, a, b) {
+  const l = nlCur();
+  if (a === 'file') return nlPickFile(tool);
+  if (a === 'fold') { nl.fold = !nl.fold; lsSet('namesFold', nl.fold); return nlRenderAll(); }
+  if (!l) return toast('Noch keine Namensliste');
+  if (a === 'edit') return nlEdit(tool, l);
+  if (a === 'all') { nl.absent.clear(); return nlChanged(false); }
+  if (a === 'none') { l.items.forEach(n => nl.absent.add(n)); return nlChanged(false); }
+  if (a === 'txt') return nlExport(l);
+  if (a === 'del') {                                               // zweiter Klick innerhalb von 3 s löscht
+    if (Date.now() - nl.delArm > 3000) {
+      nl.delArm = Date.now(); b.textContent = 'Wirklich löschen?'; b.classList.add('warn');
+      setTimeout(() => { if (b.isConnected) { b.textContent = 'Löschen'; b.classList.remove('warn'); } }, 3000);
+      return;
+    }
+    nl.delArm = 0; nl.data.lists = nl.data.lists.filter(x => x !== l);
+    nl.data.cur = nl.data.lists.length ? nl.data.lists[0].name : ''; nlStore();
+    toast(`Liste „${l.name}“ gelöscht`); nlChanged(true);
+  }
+}
+Object.keys(NL_BOX).forEach(tool => {
+  const box = $(NL_BOX[tool]);
+  box.addEventListener('change', e => {
+    const t = e.target;
+    if (t.classList.contains('nl-sel')) {
+      if (t.value === '') { nlEdit(tool, null); return; }
+      nl.data.cur = t.value; nlStore(); nlChanged(true); return;
+    }
+    if (t.dataset.i !== undefined) {
+      const l = nlCur(), n = l && l.items[+t.dataset.i]; if (n === undefined) return;
+      if (t.checked) nl.absent.delete(n); else nl.absent.add(n);
+      nlChanged(false);
+    }
+  });
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if (b) nlAction(tool, b.dataset.a, b); });
+});
+document.querySelectorAll('.seg[data-tool]').forEach(s => s.addEventListener('click', e => {
+  const b = e.target.closest('button[data-m]'); if (b) nlSetMode(s.dataset.tool, b.dataset.m === 'names');
+}));
+$('nlText').addEventListener('input', () => { nl.fileNote = ''; nlCount(); });
+$('nlText').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); nlEditSave(); } });
+$('nlName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('nlText').focus(); } });
+$('nlSave').addEventListener('click', nlEditSave);
+$('nlCancel').addEventListener('click', () => { nlEditClose(); nlRenderAll(); });
+$('nlLoad').addEventListener('click', () => nlPickFile(nl.editIn || 'rand'));
+
+// ---- Zufallswahl (W): Zahl 0–40 oder Name aus der Namensliste, wahlweise ohne Wiederholung
+const rnd = { pool: null, key: '', drawn: [], last: null, rolling: false, nDrawn: [] };
 (() => { const s = lsGet('rand', null); if (s) { $('randFrom').value = s.a; $('randTo').value = s.b; $('randNoRep').checked = !!s.nr; } })();
 function rndRange() {
   let a = clampInt($('randFrom'), 0, RND_MAX, 1), b = clampInt($('randTo'), 0, RND_MAX, 25);
@@ -1996,13 +2183,20 @@ function rndRange() {
 function rndInfo(note = '') {
   const info = $('randInfo');
   if (!$('randNoRep').checked) { info.textContent = note; return; }
+  if (nlMode('rand')) {
+    const p = nlPresent(), left = p.filter(n => !rnd.nDrawn.includes(n)).length;
+    info.textContent = note + (rnd.nDrawn.length ? `Schon dran: ${rnd.nDrawn.join(', ')} · noch ${left} von ${p.length}`
+                                                 : `Noch niemand gezogen (${p.length} im Topf)`);
+    return;
+  }
   const [a, b] = rndRange(), total = b - a + 1;
   info.textContent = note + (rnd.drawn.length ? `Gezogen: ${rnd.drawn.join(', ')} · noch ${total - rnd.drawn.length} von ${total}`
                                               : `Noch keine Zahl gezogen (${total} im Topf)`);
 }
-function rndReset() { rnd.pool = null; rnd.drawn = []; rnd.key = ''; rndInfo(); }
+function rndReset() { rnd.pool = null; rnd.drawn = []; rnd.key = ''; rnd.nDrawn = []; rndInfo(); }
 function rndDraw() {
   if (rnd.rolling) return;
+  if (nlMode('rand')) { rndDrawName(); return; }
   const [a, b] = rndRange(), key = a + '-' + b;
   let v, note = '';
   if ($('randNoRep').checked) {
@@ -2022,42 +2216,66 @@ function rndDraw() {
   };
   tick();
 }
+function rndDrawName() {                              // v10.1: nur Anwesende; ohne Wiederholung -> „Schon dran“
+  const p = nlPresent();
+  if (!p.length) { toast(nlCur() ? 'Niemand ist als anwesend markiert' : 'Erst eine Namensliste anlegen'); return; }
+  let v, note = '';
+  if ($('randNoRep').checked) {
+    let pool = p.filter(n => !rnd.nDrawn.includes(n));
+    if (!pool.length) { note = 'Alle waren dran – neue Runde. '; rnd.nDrawn = []; pool = p.slice(); }
+    v = pool[rndInt(pool.length)]; rnd.nDrawn.push(v);
+  } else v = p[rndInt(p.length)];
+  const out = $('randOut'); let n = 0;
+  rnd.rolling = true; out.classList.add('rolling');
+  const tick = () => {
+    if (++n < 9 && p.length > 1) { out.textContent = p[rndInt(p.length)]; setTimeout(tick, 60); return; }
+    out.textContent = v; out.classList.remove('rolling'); rnd.rolling = false; rnd.last = v; rndInfo(note);
+  };
+  tick();
+}
 $('randGo').addEventListener('click', rndDraw);
 $('randReset').addEventListener('click', () => { rndReset(); rnd.last = null; $('randOut').textContent = '–'; });
-$('randInsert').addEventListener('click', () => { if (rnd.last !== null) insertText(String(rnd.last)); else toast('Erst eine Zahl ziehen'); });
+$('randInsert').addEventListener('click', () => { if (rnd.last !== null) insertText(String(rnd.last)); else toast(nlMode('rand') ? 'Erst einen Namen ziehen' : 'Erst eine Zahl ziehen'); });
 ['randFrom', 'randTo'].forEach(id => {
   $(id).addEventListener('change', rndReset);
   $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); rndDraw(); } });
 });
-$('randNoRep').addEventListener('change', rndReset);
+$('randNoRep').addEventListener('change', () => { rndRange(); rndReset(); });
 rndInfo();
 
-// ---- Gruppen bilden (Shift+G): Zahlen 1 … Kinderzahl zufällig auf Gruppen fester Größe, Rest = Restgruppe
+// ---- Gruppen bilden (Shift+G): Zahlen 1 … Kinderzahl oder anwesende Namen auf Gruppen fester Größe, Rest = Restgruppe
 let grpText = '';
 (() => { const s = lsGet('groups', null); if (s) { $('grpKids').value = s.n; $('grpCount').value = s.g; $('grpSize').value = s.s; } })();
 function grpCheck(write = true) {
-  const n = clampInt($('grpKids'), 1, RND_MAX, 23, write), g = clampInt($('grpCount'), 1, RND_MAX, 4, write),
-        s = clampInt($('grpSize'), 1, RND_MAX, 5, write), used = g * s, info = $('grpInfo');
-  if (write) lsSet('groups', { n, g, s });
+  const names = nlMode('grp'), info = $('grpInfo'), kids = clampInt($('grpKids'), 1, RND_MAX, 23, write && !names);
+  const n = names ? nlPresent().length : kids, hi = Math.max(RND_MAX, n);
+  const g = clampInt($('grpCount'), 1, hi, 4, write), s = clampInt($('grpSize'), 1, hi, 5, write), used = g * s;
+  if (write) lsSet('groups', { n: kids, g, s });
+  if (names && !n) {
+    info.textContent = nlCur() ? 'Niemand ist als anwesend markiert.' : 'Erst eine Namensliste anlegen.';
+    info.classList.add('err'); return null;
+  }
+  const who = names ? 'anwesend' : 'Kinder';
   if (used > n) {
     const mx = Math.floor(n / s), r = n - mx * s;
-    info.textContent = mx < 1 ? `Nur ${n} Kinder – Gruppen à ${s} sind nicht möglich.`
-      : `Nur ${n} Kinder – mit Gruppen à ${s} gehen höchstens ${mx} Gruppe${mx === 1 ? '' : 'n'}${r ? ` + Restgruppe (${r})` : ''}.`;
+    info.textContent = mx < 1 ? `Nur ${n} ${who} – Gruppen à ${s} sind nicht möglich.`
+      : `Nur ${n} ${who} – mit Gruppen à ${s} gehen höchstens ${mx} Gruppe${mx === 1 ? '' : 'n'}${r ? ` + Restgruppe (${r})` : ''}.`;
     info.classList.add('err'); return null;
   }
   info.classList.remove('err');
-  info.textContent = `${g} × ${s} = ${used}` + (n > used ? ` · Restgruppe: ${n - used}` : ' · keine Restgruppe');
-  return { n, g, s };
+  info.textContent = (names ? `${n} anwesend · ` : '') + `${g} × ${s} = ${used}` + (n > used ? ` · Restgruppe: ${n - used}` : ' · keine Restgruppe');
+  return { n, g, s, names };
 }
 function grpMake() {
   const v = grpCheck(), out = $('grpOut');
   grpText = ''; out.innerHTML = '';
   if (!v) return;
-  const nums = shuffleArr(Array.from({ length: v.n }, (_, i) => i + 1)), rows = [];
-  for (let i = 0; i < v.g; i++) rows.push([`Gruppe ${i + 1}`, nums.slice(i * v.s, (i + 1) * v.s).sort((x, y) => x - y), false]);
-  const rest = nums.slice(v.g * v.s).sort((x, y) => x - y);
+  const items = shuffleArr(v.names ? nlPresent().slice() : Array.from({ length: v.n }, (_, i) => i + 1)), rows = [],
+        cmp = v.names ? (x, y) => x.localeCompare(y, 'de') : (x, y) => x - y;
+  for (let i = 0; i < v.g; i++) rows.push([`Gruppe ${i + 1}`, items.slice(i * v.s, (i + 1) * v.s).sort(cmp), false]);
+  const rest = items.slice(v.g * v.s).sort(cmp);
   if (rest.length) rows.push(['Restgruppe', rest, true]);
-  out.innerHTML = rows.map(([h, l, r]) => `<div class="tgrp${r ? ' rest' : ''}"><b>${h}</b><span>${l.join(', ')}</span></div>`).join('');
+  out.innerHTML = rows.map(([h, l, r]) => `<div class="tgrp${r ? ' rest' : ''}"><b>${h}</b><span>${l.map(nlEsc).join(', ')}</span></div>`).join('');
   grpText = rows.map(([h, l]) => `${h}: ${l.join(', ')}`).join('\n');
 }
 ['grpKids', 'grpCount', 'grpSize'].forEach(id => {
@@ -2068,6 +2286,7 @@ function grpMake() {
 $('grpGo').addEventListener('click', grpMake);
 $('grpInsert').addEventListener('click', () => { if (!grpText) grpMake(); if (grpText) insertText(grpText); });
 grpCheck();
+(() => { const m = lsGet('namesMode', {}); nlSetMode('rand', !!m.rand); nlSetMode('grp', !!m.grp); })();   // v10.1
 
 // ---- Countdown-Timer (Shift+T): läuft weiter, wenn der Dialog zu ist (kleine Anzeige oben rechts)
 const tmr = { total: 300, left: 300, end: 0, run: false, done: false, iv: 0, ac: null, blinkT: 0 };
