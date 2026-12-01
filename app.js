@@ -2313,14 +2313,24 @@ function tmrAudio() {
   } catch (e) { tmr.ac = null; }
   return tmr.ac;
 }
-function tmrGong() {                                  // drei weiche Töne, ohne Audiodatei
+function tmrGong() {                                  // v10.2: „TERBI“ als Morsecode, ohne Audiodatei
   const ac = tmrAudio(); if (!ac) return;
-  const t0 = ac.currentTime + .05;
-  [[0, 880], [.45, 880], [.9, 660]].forEach(([d, f]) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(.0001, t0 + d); g.gain.exponentialRampToValueAtTime(.4, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d + 1.2);
-    o.connect(g); g.connect(ac.destination); o.start(t0 + d); o.stop(t0 + d + 1.25);
+  const MORSE = { T: '-', E: '.', R: '.-.', B: '-...', I: '..' };
+  const u = .1, f = 700;                              // Grundeinheit 100 ms, Tonhöhe 700 Hz
+  let t = ac.currentTime + .05;
+  [...'TERBI'].forEach((ch, i) => {
+    if (i) t += 2 * u;                                // Buchstabenpause: insgesamt 3 Einheiten
+    [...MORSE[ch]].forEach(s => {
+      const d = s === '-' ? 3 * u : u;                // Punkt 1, Strich 3 Einheiten
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);                    // kurze Rampen gegen Knacksen
+      g.gain.linearRampToValueAtTime(.4, t + .008);
+      g.gain.setValueAtTime(.4, t + d - .008);
+      g.gain.linearRampToValueAtTime(0, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .01);
+      t += d + u;                                     // Zeichenpause: 1 Einheit
+    });
   });
 }
 function tmrTick() {
