@@ -1,4 +1,4 @@
-# TERBiBOARD (Version 10.1, Stand 2026-11-28)
+# TERBiBOARD (Version 10.2, Stand 2026-12-01)
 
 Eigenständiges Whiteboard nach dem Vorbild von Weitzboard, komplett neu geschrieben (kein Original-Code).
 © 2026 DocTERBi (TERBi Teaching) ☺ · freie Bildungsressource unter der **GNU General Public License v3.0** (`GPL-3.0-only`, siehe `LICENSE`).
@@ -193,6 +193,7 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 
 ## Änderungsprotokoll
 
+- **v10.2 (2026-12-01):** Timer-Ende: statt des Gongs piept „TERBI“ als Morsecode (– · ·–· –··· ··, ca. 3,5 s, Web Audio, weiter ohne Audiodatei; abschaltbar über „Ton am Ende“). Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.1 (2026-11-28):** Namenslisten für Zufallswahl und Gruppen bilden: Umschalter Zahlen | Namen, Listen eintippen oder aus .txt/.md laden, Anwesenheit per Häkchen, Sichern als .txt, Löschen mit Bestätigung. „Zufallszahl“ heißt jetzt „Zufallswahl“. Hilfe und Handbuch ergänzt. Einzeldatei neu erzeugt.
 - **v10.0 (2026-11-25):** Neue Werkzeuge Zufallszahl (W), Gruppen bilden (Shift+G) und Countdown-Timer (Shift+T) mit Mini-Anzeige; Panel „Extras“, Hilfe und Handbuch (neuer Abschnitt 11) ergänzt. Einzeldatei neu erzeugt.
 - **v9.9 (2026-11-04):** Auto-Backup schließt kein offenes Textfeld mehr (wird verschoben und danach nachgeholt); Stiftstärke beim Start, bei „Neu“ und beim Öffnen immer „mittel“ (3). README ohne lokale Pfade und interne Arbeitsabläufe. Handbuch angepasst. Einzeldatei neu erzeugt.
