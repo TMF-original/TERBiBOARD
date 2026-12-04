@@ -581,7 +581,15 @@ function restore(s) {
 function undo() { if (editing) commitEdit(); if (!undoStack.length) return toast('Nichts rückgängig zu machen'); redoStack.push(snapshot()); restore(undoStack.pop()); }
 function redo() { if (!redoStack.length) return toast('Nichts zu wiederholen'); undoStack.push(snapshot()); restore(redoStack.pop()); }
 function pruneSel() { const ids = new Set(els.map(e => e.id)); for (const id of [...sel]) if (!ids.has(id)) sel.delete(id); }
-function setDirty(v) { dirty = v; document.title = (v ? '• ' : '') + (fileName ? fileName.replace(/\.svg$/i, '') + ' – ' : '') + 'TERBiBOARD' + (IS_MIRROR ? ' (2. Fenster)' : ''); }
+function setDirty(v) {                               // v10.3: Name auch sichtbar im Panel-Kopf (Tablet, Vollbild)
+  dirty = v;
+  const n = fileName ? fileName.replace(/\.svg$/i, '') : '';
+  document.title = (v ? '• ' : '') + (n ? n + ' – ' : '') + 'TERBiBOARD' + (IS_MIRROR ? ' (2. Fenster)' : '');
+  const el = $('curFile'); if (!el) return;
+  el.textContent = (v ? '• ' : '') + (n || 'Unbenannt');
+  el.title = (fileName || 'Noch nicht gespeichert') + (v ? ' – ungespeicherte Änderungen' : ' – gespeichert');
+  el.classList.toggle('dirty', v);
+}
 function replaceEls(map) { return els.map(e => map.has(e.id) ? map.get(e.id) : e); }
 
 // Ziel für H/K/F/R/L: Auswahl, sonst letzter Strich
@@ -1344,7 +1352,7 @@ let autoOpenedSel = false;
 function buildPanel() {
   // Kopf: Speichern / Öffnen
   const hb = $('headBtns');
-  hb.prepend(mkBtn('save', '💾', 'Speichern', 'hbtn'), mkBtn('open', '📂', 'Öffnen', 'hbtn'));
+  hb.prepend(mkBtn('save', '💾', 'Speichern', 'hbtn'), mkBtn('saveAs', '⇲', 'Speichern unter', 'hbtn'), mkBtn('open', '📂', 'Öffnen', 'hbtn'));
   // Werkzeuge
   const tl = $('tools');
   for (const [act, ico, lab] of TOOLS) tl.appendChild(mkBtn(act, ico, lab, 'tile'));
@@ -1851,17 +1859,35 @@ function download(data, name) {
 }
 const kb = n => (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
 
+// v10.3: „Speichern“ schreibt ohne Rückfrage in die bekannte Datei, „Speichern unter“ fragt immer nach.
+// Ohne Dateizugriff (Firefox, Android, …) wird heruntergeladen: „Speichern“ nimmt dann still den bekannten
+// Namen, „Speichern unter“ (und das erste Speichern) fragt nach einem Dateinamen.
+function askFileName(def) {
+  const r = prompt('Dateiname:', def.replace(/\.svg$/i, ''));
+  if (r === null) return null;
+  const n = r.trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\.svg$/i, '');
+  return n ? n + '.svg' : null;
+}
+async function canWrite(h) {
+  if (!h.queryPermission) return true;
+  const o = { mode: 'readwrite' };
+  if (await h.queryPermission(o) === 'granted') return true;
+  return await h.requestPermission(o) === 'granted';
+}
 async function save(as) {
   const data = serialize(false);
   const suggested = fileName || `terbiboard_${stamp()}.svg`;
   if (window.showSaveFilePicker) {
     try {
+      if (fileHandle && !as && !(await canWrite(fileHandle))) fileHandle = null;   // z. B. per Drag & Drop geöffnet
       if (!fileHandle || as) fileHandle = await showSaveFilePicker({ suggestedName: suggested, types: [{ description: 'TERBiBOARD (SVG)', accept: { 'image/svg+xml': ['.svg'] } }] });
       const w = await fileHandle.createWritable(); await w.write(data); await w.close();
       fileName = fileHandle.name; setDirty(false); toast(`Gespeichert: ${fileName} (${kb(data.length)})`); return;
     } catch (err) { if (err.name === 'AbortError') return; fileHandle = null; }
   }
-  download(data, suggested); fileName = suggested; setDirty(false); toast(`Heruntergeladen: ${suggested} (${kb(data.length)})`);
+  let name = suggested;
+  if (as || !fileName) { name = askFileName(suggested); if (!name) return; }
+  download(data, name); fileName = name; setDirty(false); toast(`Heruntergeladen: ${name} (${kb(data.length)})`);
 }
 function exportCompact() {
   sel.clear(); drawUi();
@@ -1887,10 +1913,12 @@ cont.addEventListener('dragover', e => e.preventDefault());
 cont.addEventListener('drop', async e => {
   e.preventDefault();
   const f = e.dataTransfer.files[0];
+  const it = e.dataTransfer.items && e.dataTransfer.items[0];   // v10.3: Handle sofort anfordern (nur während des Events möglich)
+  const hP = it && it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null);
   if (f && [...e.dataTransfer.files].some(isHtmlFile)) { importHtmlFiles(e.dataTransfer.files); return; }   // v9.5
   if (f) {
     if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { openPdf(f); return; }
-    if (/\.svg$/i.test(f.name)) loadText(await f.text(), f.name, null);
+    if (/\.svg$/i.test(f.name)) { const h = await hP; loadText(await f.text(), f.name, h && h.kind === 'file' ? h : null); }
     else if (f.type.startsWith('image/')) { lastPointer = toLogical(e); insertImageFile(f); }
     return;
   }

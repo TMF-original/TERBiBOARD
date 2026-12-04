@@ -1,4 +1,18 @@
-# TERBiBOARD (Version 10.2, Stand 2026-12-01)
+# TERBiBOARD (Version 10.3, Stand 2026-12-04)
+
+### Vorwort · Preface
+
+**Deutsch**  
+TERBiBOARD ist ein Freizeitprojekt. Es ist abends entstanden, am Wochenende und manchmal auch dann, wenn eigentlich Korrekturen gewartet hätten. Falls du jetzt einen „Spendier mir einen Kaffee“-Knopf suchst: Lass es. Es gibt keinen, und das ist Absicht. Ich brauche kein Geld, und ich will auch keins. Meinen Kaffee koche ich mir selbst, ehrlich gesagt viel zu viel davon.  
+Wenn dir TERBiBOARD den Unterricht ein bisschen leichter macht, freut mich das. Mehr Lohn brauche ich nicht. Nimm es, nutze es und bau es um (GPL-3.0). Wer trotzdem unbedingt etwas zurückgeben will: Sei einfach ein guter Mensch.  
+— DocTERBi
+
+**English**  
+TERBiBOARD is a spare-time project. It was built in the evenings, at weekends and sometimes when there was marking to be done. If you’re looking for a “buy me a coffee” button: please don’t. There isn’t one, and that’s on purpose. I don’t need money, and I don’t want any. I make my own coffee, frankly far too much of it.  
+If TERBiBOARD makes your lessons a little easier, I’m glad. That’s all the reward I need. Take it, use it and change it (GPL-3.0). If you really must give something back: just be a good person.  
+— DocTERBi
+
+---
 
 Eigenständiges Whiteboard nach dem Vorbild von Weitzboard, komplett neu geschrieben (kein Original-Code).
 © 2026 DocTERBi (TERBi Teaching) ☺ · freie Bildungsressource unter der **GNU General Public License v3.0** (`GPL-3.0-only`, siehe `LICENSE`).
@@ -193,6 +207,7 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 
 ## Änderungsprotokoll
 
+- **v10.3 (2026-12-04):** Der aktuelle Dateiname steht jetzt unter dem Logo (• = ungespeicherte Änderungen) und weiterhin im Fenstertitel. Eigener Knopf „Speichern unter“ ⇲ im Kopf neben 💾. Speichern und Speichern unter sind auch dort getrennt, wo nur heruntergeladen werden kann (Firefox, Android): „Speichern“ behält den Namen, „Speichern unter“ fragt nach einem neuen. Per Drag & Drop geöffnete Dateien merkt sich Chrome/Edge jetzt, Strg+S speichert dorthin. Vorwort (DE/EN) in README, Handbuch und Board-Hilfe. Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.2 (2026-12-01):** Timer-Ende: statt des Gongs piept „TERBI“ als Morsecode (– · ·–· –··· ··, ca. 3,5 s, Web Audio, weiter ohne Audiodatei; abschaltbar über „Ton am Ende“). Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.1 (2026-11-28):** Namenslisten für Zufallswahl und Gruppen bilden: Umschalter Zahlen | Namen, Listen eintippen oder aus .txt/.md laden, Anwesenheit per Häkchen, Sichern als .txt, Löschen mit Bestätigung. „Zufallszahl“ heißt jetzt „Zufallswahl“. Hilfe und Handbuch ergänzt. Einzeldatei neu erzeugt.
 - **v10.0 (2026-11-25):** Neue Werkzeuge Zufallszahl (W), Gruppen bilden (Shift+G) und Countdown-Timer (Shift+T) mit Mini-Anzeige; Panel „Extras“, Hilfe und Handbuch (neuer Abschnitt 11) ergänzt. Einzeldatei neu erzeugt.

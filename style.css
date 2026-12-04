@@ -20,6 +20,11 @@ body{display:flex;font:13px/1.3 system-ui,"Segoe UI",sans-serif}
 .hbtn .lab{display:none}
 .hbtn:hover{background:var(--soft);border-color:var(--acc2)}
 #collapse{flex:0 0 28px;font-size:16px}
+.preface{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.preface p{margin:6px 0}
+.fname{margin-top:5px;font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fname.dirty{color:#9a5b00}
+body.collapsed .fname{display:none}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--acc2) transparent}
 .sec{padding:2px 0 6px;border-bottom:1px solid var(--line)}
 .title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);padding:8px 10px 4px}
