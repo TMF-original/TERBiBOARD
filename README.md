@@ -1,4 +1,4 @@
-# TERBiBOARD (Version 10.4, Stand 2026-12-23)
+# TERBiBOARD (Version 10.5, Stand 2026-12-23)
 
 ### Vorwort · Preface
 
@@ -199,6 +199,13 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 - **Gruppen mit Namen:** Die Kinderzahl ist die Zahl der Anwesenden; Namen innerhalb einer Gruppe alphabetisch, Restgruppe wie bisher.
 - **Datenschutz:** Namenslisten liegen nur im `localStorage` des jeweiligen Browsers (Schlüssel `terbiboard.names`), nie in Board-Dateien oder Backups – außer ein Ergebnis wird mit „Als Text einfügen“ aufs Board gesetzt.
 
+## Version 10.5 – Leiste links oder unten
+
+- **Umschalten:** Knopf neben 📂 im Kopf. Links bleibt alles wie bisher, unten liegt das Menü als waagerechte Leiste. Die Wahl merkt sich der Browser je Gerät, das Dateiformat ist unverändert.
+- **Immer sichtbar:** Speichern/Öffnen, Dateiname, Werkzeuge, Farben, Stärken, Rückgängig/Wiederholen/Löschen.
+- **Als Popup:** *Auswahl*, *Einfügen*, *Seite*, *Datei*, *Extras* und *Ansicht* (Schriftgröße, Textrahmen, Zoom). Es ist immer nur eines offen. Es schließt sich nach der Aktion, beim Tippen daneben oder mit Esc; bei mehrfach nötigen Knöpfen (z. B. Zoom) bleibt es offen.
+- **Auswahl:** Ist etwas ausgewählt, wird *Auswahl* unten nur hervorgehoben und klappt nicht von selbst auf.
+
 ## Lizenz
 
 - TERBiBOARD ist freie Software unter der **GNU General Public License v3.0** (`GPL-3.0-only`): Jede und jeder darf das Board nutzen, kopieren, verändern und weitergeben. Bedingungen: Copyright- und Lizenzhinweise bleiben erhalten (Herkunft wird genannt), und veränderte Fassungen werden ebenfalls unter der GPL-3.0 mit Quelltext weitergegeben. Keine Gewährleistung.
@@ -207,6 +214,7 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 
 ## Änderungsprotokoll
 
+- **v10.5 (2026-12-23):** Leiste wahlweise links oder waagerecht unten, Bereiche dort als Popup. Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.4 (2026-12-23):** Zwei kleine Überraschungen eingebaut. Sie sind reine Anzeige und landen nie im Tafelbild, in der Datei oder im Druck. Wer sie findet, darf sie behalten. Einzeldatei aktualisiert.
 - **v10.3 (2026-12-04):** Der aktuelle Dateiname steht jetzt unter dem Logo (• = ungespeicherte Änderungen) und weiterhin im Fenstertitel. Eigener Knopf „Speichern unter“ ⇲ im Kopf neben 💾. Speichern und Speichern unter sind auch dort getrennt, wo nur heruntergeladen werden kann (Firefox, Android): „Speichern“ behält den Namen, „Speichern unter“ fragt nach einem neuen. Per Drag & Drop geöffnete Dateien merkt sich Chrome/Edge jetzt, Strg+S speichert dorthin. Vorwort (DE/EN) in README, Handbuch und Board-Hilfe. Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.2 (2026-12-01):** Timer-Ende: statt des Gongs piept „TERBI“ als Morsecode (– · ·–· –··· ··, ca. 3,5 s, Web Audio, weiter ohne Audiodatei; abschaltbar über „Ton am Ende“). Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.

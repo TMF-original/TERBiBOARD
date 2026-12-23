@@ -1203,6 +1203,7 @@ function endDrag(e) {
       cancelAnimationFrame(d.raf);
       d.node.remove(); d.frozen.forEach(n => n.remove());
       const pts = d.pts.map(q => [q[0], q[1], r2(q[2])]);   // keine Nachbearbeitung: Form bleibt wie gezeichnet
+      if (popTap && pts.every(q => Math.hypot(q[0] - pts[0][0], q[1] - pts[0][1]) * scale() < 6)) break;   // v10.5: Tippen schloss nur das Popup
       const el = { id: nid(), t: 's', pts, c: d.c, w: d.w };
       if (d.hl) el.hl = 1;
       lastStrokeId = el.id;
@@ -1296,6 +1297,7 @@ const ACTIONS = {
   print: doPrint,
   newb: newBoard, open: openFile, save: () => save(false), saveAs: () => save(true), compact: exportCompact, svgcode: showSvgCode,
   backups: showBackups, backupNow: () => { backup(true); },
+  bar: toggleBar,
   finger: () => { fingerDraw = !fingerDraw; syncPanel(); toast(fingerDraw ? 'Finger zeichnet' : 'Finger scrollt'); },
   mirror: openMirror, follow: () => {             // Scrollen koppeln: gilt immer für beide Fenster gemeinsam
     followView = !followView; syncPanel(); post({ type: 'follow', on: followView });
@@ -1348,11 +1350,58 @@ function mkBtn(act, ico, lab, cls) {
   b.addEventListener('click', () => ACTIONS[act]());
   return b;
 }
+// ---- v10.5: Leiste links (Standard) oder waagerecht unten; dort öffnen sich die Bereiche als Popup
+let barH = false;
+try { barH = localStorage.getItem('wb2.bar') === 'h'; } catch (e) {}
+const POP_KEEP = new Set(['selUp', 'selDown', 'rotR', 'rotL', 'grid', 'fmt', 'imgq', 'fontUp', 'fontDown', 'frame', 'zoomIn', 'zoomOut', 'zoomFit']);   // mehrfach nötig: Popup bleibt offen
+const GRP_SHORT = { sel: ['✂', 'Auswahl'], ins: ['＋', 'Einfügen'], page: ['📄', 'Seite'], file: ['📁', 'Datei'], extra: ['🧰', 'Extras'], view: ['🔍', 'Ansicht'] };
+function closePops() {                                // true, wenn ein Popup offen war
+  if (!barH) return false;
+  let any = false;
+  document.querySelectorAll('details.grp[open]').forEach(d => { d.open = false; any = true; });
+  return any;
+}
+function openPop(d) {                                 // über dem Knopf, immer ganz im Fenster
+  closePops(); d.open = true;
+  const b = d.querySelector('.grp-body'), r = d.getBoundingClientRect(), top = $('panel').getBoundingClientRect().top;
+  b.style.bottom = (innerHeight - top + 6) + 'px'; b.style.maxHeight = (top - 14) + 'px';
+  b.style.left = Math.max(6, Math.min(r.left, innerWidth - b.offsetWidth - 6)) + 'px';
+}
+function applyBar() {                                 // Zustand barH auf die Oberfläche übertragen
+  document.body.classList.toggle('barh', barH);
+  let st = {}, col = '';
+  try { st = JSON.parse(localStorage.getItem('wb2.groups') || '{}'); col = localStorage.getItem('wb2.collapsed'); } catch (e) {}
+  document.querySelectorAll('details.grp').forEach(d => { d.open = !barH && !!st[d.id.slice(4)]; });
+  autoOpenedSel = false;
+  document.body.classList.toggle('collapsed', !barH && !!col);
+  $('collapse').textContent = document.body.classList.contains('collapsed') ? '›' : '‹';
+  if (barH) $('grp-view').querySelector('.grp-body').append($('fontRow'), $('zoomRow'));
+  else $('wline').after($('fontRow'), $('zoomRow'));
+  document.querySelector('[data-act=bar]').title = barH ? 'Leiste nach links' : 'Leiste nach unten';
+  syncSelGroup();
+}
+function toggleBar() {
+  if (editing) commitEdit();
+  const y = cont.scrollTop / scale();                 // dieselbe Stelle bleibt oben stehen
+  barH = !barH;
+  try { localStorage.setItem('wb2.bar', barH ? 'h' : ''); } catch (e) {}
+  applyBar(); applySize(); cont.scrollTop = y * scale();
+}
+let popTap = false;                                   // dieser Kontakt hat ein Popup geschlossen: bloßes Tippen hinterlässt keinen Punkt
+document.addEventListener('pointerdown', e => {
+  popTap = false;
+  if (!barH || e.target.closest('.grp') || !closePops()) return;
+  if (!cont.contains(e.target)) return;
+  if (mode === 'draw') popTap = true;                 // Losschreiben geht sofort, der Strichanfang bleibt erhalten
+  else { e.preventDefault(); e.stopPropagation(); }
+}, true);
+window.addEventListener('resize', () => closePops());
 let autoOpenedSel = false;
 function buildPanel() {
   // Kopf: Speichern / Öffnen
   const hb = $('headBtns');
-  hb.prepend(mkBtn('save', '💾', 'Speichern', 'hbtn'), mkBtn('saveAs', '⇲', 'Speichern unter', 'hbtn'), mkBtn('open', '📂', 'Öffnen', 'hbtn'));
+  hb.prepend(mkBtn('save', '💾', 'Speichern', 'hbtn'), mkBtn('saveAs', '⇲', 'Speichern unter', 'hbtn'), mkBtn('open', '📂', 'Öffnen', 'hbtn'),
+             mkBtn('bar', '<span class="barico"></span>', 'Leiste nach unten', 'hbtn'));
   // Werkzeuge
   const tl = $('tools');
   for (const [act, ico, lab] of TOOLS) tl.appendChild(mkBtn(act, ico, lab, 'tile'));
@@ -1397,15 +1446,19 @@ function buildPanel() {
   let openState = {};
   try { openState = JSON.parse(localStorage.getItem('wb2.groups') || '{}'); } catch (e) {}
   const g = $('groups');
-  for (const [key, title, items] of GROUPS) {
+  for (const [key, title, items] of [...GROUPS, ['view', 'Ansicht', []]]) {   // „Ansicht“ (Schrift, Zoom) nur in der Leiste unten
     const d = document.createElement('details'); d.className = 'grp'; d.id = 'grp-' + key;
     if (openState[key]) d.open = true;
-    const sm = document.createElement('summary'); sm.textContent = title; d.appendChild(sm);
+    const sm = document.createElement('summary'); d.appendChild(sm);
+    sm.innerHTML = `<span class="glong">${title.replace('&', '&amp;')}</span><span class="gico">${GRP_SHORT[key][0]}</span><span class="gshort">${GRP_SHORT[key][1]}</span>`;
     const body = document.createElement('div'); body.className = 'grp-body';
     for (const [act, ico, lab] of items) body.appendChild(mkBtn(act, ico, lab));
     d.appendChild(body);
     sm.addEventListener('pointerdown', e => e.preventDefault());
+    sm.addEventListener('click', e => { if (!barH) return; e.preventDefault(); if (d.open) closePops(); else openPop(d); });
+    body.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !POP_KEEP.has(b.dataset.act)) closePops(); });
     d.addEventListener('toggle', () => {
+      if (barH) return;                             // Popups: Zustand nicht merken
       if (key === 'sel') autoOpenedSel = false;     // von Hand bedient: nicht mehr automatisch schließen
       const st = {}; document.querySelectorAll('details.grp').forEach(x => { st[x.id.slice(4)] = x.open; });
       try { localStorage.setItem('wb2.groups', JSON.stringify(st)); } catch (e) {}
@@ -1419,11 +1472,14 @@ function buildPanel() {
     requestAnimationFrame(applySize);
   });
   try { if (localStorage.getItem('wb2.collapsed')) { document.body.classList.add('collapsed'); $('collapse').textContent = '›'; } } catch (e) {}
+  applyBar();
 }
 // „Auswahl bearbeiten“ öffnet sich automatisch, sobald etwas ausgewählt ist
 function syncSelGroup() {
   const d = $('grp-sel'); if (!d) return;
   const has = sel.size > 0 && mode === 'select';
+  d.classList.toggle('hot', has);
+  if (barH) return;                                 // v10.5: unten nur hervorheben, kein Popup über dem Tafelbild
   if (has && !d.open) { d.open = true; setTimeout(() => { autoOpenedSel = true; }, 0); }
   else if (!has && d.open && autoOpenedSel) { d.open = false; setTimeout(() => { autoOpenedSel = false; }, 0); }
 }
@@ -1512,7 +1568,7 @@ document.addEventListener('keydown', e => {
     case 'b': toggleDialog('dlgBackup', showBackups); break;
     case 'q': quit(); break;
     case 'F1': toggleDialog('dlgHelp'); break;
-    case 'Escape': if (!closeDialogs()) { sel.clear(); drawUi(); } break;
+    case 'Escape': if (!closePops() && !closeDialogs()) { sel.clear(); drawUi(); } break;
     case 'PageDown': cont.scrollTop += v * .9; break;
     case 'PageUp': cont.scrollTop -= v * .9; break;
     case 'Home': cont.scrollTop = 0; break;
@@ -2906,7 +2962,7 @@ if ('ResizeObserver' in window) new ResizeObserver(() => applySize()).observe(co
 
 function init() {
   buildPanel(); setPageStyle();
-  try { if (innerWidth < 700 && localStorage.getItem('wb2.collapsed') === null) { document.body.classList.add('collapsed'); $('collapse').textContent = '›'; } } catch (e) {}
+  try { if (!barH && innerWidth < 700 && localStorage.getItem('wb2.collapsed') === null) { document.body.classList.add('collapsed'); $('collapse').textContent = '›'; } } catch (e) {}
   freshSize();
   setMode('draw'); applySize(); render(); setDirty(false);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
