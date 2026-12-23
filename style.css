@@ -176,6 +176,24 @@ textarea.wbedit{position:absolute;left:0;top:0;margin:0;border:1px dashed #18623
 #tmrOut.done,#timerMini.done{color:#b3261e;border-color:#b3261e}
 .tb-blink{animation:tbBlink .5s steps(1) infinite}
 @keyframes tbBlink{50%{background:#b3261e;color:#fff}}
+/* v10.4: Eastereggs */
+#tmrOut.s04,#timerMini.s04{background:#004d9d;color:#fff;border-color:#004d9d}
+#tmrOut.s04.paused,#timerMini.s04.paused{color:#b9d0ea}
+.s04.tb-blink{animation-name:eeBlink}
+@keyframes eeBlink{50%{background:#fff;color:#004d9d}}
+.ee-bahn{position:fixed;top:0;left:0;z-index:90;pointer-events:none;animation:eeFahrt 5s cubic-bezier(.45,.05,.55,.95) both}
+@keyframes eeFahrt{0%{transform:translateX(-240px)}45%{transform:translateX(45vw) rotate(-1.5deg)}55%{transform:translateX(55vw) rotate(1.5deg)}100%{transform:translateX(calc(100vw + 20px))}}
+.ee-card{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:95;box-sizing:border-box;width:max-content;max-width:min(620px,92vw);padding:20px 34px 22px;
+  background:#fff;color:#1d1f24;border:3px solid #004d9d;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.3);text-align:center;cursor:pointer;
+  font:18px/1.4 system-ui,"Segoe UI",Arial,sans-serif;transition:opacity .45s;animation:wbFade .4s ease}
+.ee-card.out{opacity:0;pointer-events:none}
+.ee-card p{margin:12px 0 0}
+.ee-ga{font:italic 700 26px/1.2 Georgia,serif}
+.ee-big+.ee-ga{margin-top:8px}
+.ee-big{font-size:24px;font-weight:700;color:#004d9d;margin-top:8px}
+.ee-min{display:inline-block;font:700 64px/1 system-ui,"Segoe UI",Arial,sans-serif;color:#fff;background:#004d9d;border-radius:12px;padding:10px 24px}
+.ee-card .ee-src{font-size:14px;color:#5a6470}
+.ee-card .ee-fair{border-top:1px solid #c9d6e6;padding-top:10px}
 /* v10.1: Namenslisten */
 .seg{display:inline-flex;border:1px solid #186238;border-radius:6px;overflow:hidden;margin:2px 0 8px}
 .seg button{border:0;background:#fff;color:#186238;padding:5px 16px;font-size:14px;cursor:pointer}
@@ -200,7 +218,7 @@ textarea.wbedit{position:absolute;left:0;top:0;margin:0;border:1px dashed #18623
 #printArea{display:none}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff;display:block}
-  #panel,#toast,.dlg,#container,#timerMini{display:none!important}
+  #panel,#toast,.dlg,#container,#timerMini,.ee-bahn,.ee-card{display:none!important}
   #printArea{display:block}
   #printArea .pp{break-after:page;page-break-after:always;break-inside:avoid;overflow:hidden}
   #printArea .pp:last-child{break-after:auto;page-break-after:auto}

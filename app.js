@@ -2318,6 +2318,7 @@ grpCheck();
 
 // ---- Countdown-Timer (Shift+T): läuft weiter, wenn der Dialog zu ist (kleine Anzeige oben rechts)
 const tmr = { total: 300, left: 300, end: 0, run: false, done: false, iv: 0, ac: null, blinkT: 0 };
+const TMR_S04 = 19 * 60 + 4;                          // v10.4: 19:04 läuft in Blau-Weiß
 function tmrFmt(sec) { sec = Math.max(0, Math.ceil(sec - 1e-6)); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
 function tmrSave() { lsSet('timer', { m: $('tmrMin').value, s: $('tmrSec').value, snd: $('tmrSound').checked }); }
 function tmrSetFromInputs() {
@@ -2330,7 +2331,7 @@ function tmrShow() {
   const t = tmrFmt(tmr.left), big = $('tmrOut'), mini = $('timerMini'), blink = tmr.done && Date.now() < tmr.blinkT;
   const paused = !tmr.run && !tmr.done && tmr.left < tmr.total;
   big.textContent = t; mini.querySelector('span').textContent = t;
-  [big, mini].forEach(el => { el.classList.toggle('done', tmr.done); el.classList.toggle('tb-blink', blink); el.classList.toggle('paused', paused); });
+  [big, mini].forEach(el => { el.classList.toggle('done', tmr.done); el.classList.toggle('tb-blink', blink); el.classList.toggle('paused', paused); el.classList.toggle('s04', tmr.total === TMR_S04 && (tmr.run || tmr.done || paused)); });
   $('tmrStart').textContent = tmr.run ? 'Pause' : (paused ? 'Weiter' : 'Start');
   mini.classList.toggle('show', (tmr.run || tmr.done || paused) && !$('dlgTimer').classList.contains('open'));
 }
@@ -2367,6 +2368,7 @@ function tmrTick() {
     tmr.left = 0; tmr.run = false; tmr.done = true; clearInterval(tmr.iv);
     tmr.blinkT = Date.now() + 15000; setTimeout(tmrShow, 15100);   // 15 s blinken, danach bleibt 00:00 rot stehen
     if ($('tmrSound').checked) tmrGong();
+    if (tmr.total === TMR_S04) eeNachspielzeit();
   }
   tmrShow();
 }
@@ -2393,6 +2395,40 @@ document.querySelectorAll('#tmrPresets button').forEach(b => b.addEventListener(
 $('timerMini').addEventListener('click', () => openDialog('dlgTimer'));
 new MutationObserver(tmrShow).observe($('dlgTimer'), { attributes: true, attributeFilter: ['class'] });
 tmrSetFromInputs();
+
+// ---- Eastereggs (v10.4): reine Anzeige – nie im Tafelbild, in der Datei oder im Druck
+const EE_BAHN = '<svg viewBox="0 0 220 60" width="220" height="60" aria-hidden="true">' +
+  '<path d="M60 4h112" stroke="#5a6470" stroke-width="3"/><path d="M96 4v10M140 4v10M90 14h56" stroke="#5a6470" stroke-width="2.4"/>' +
+  '<rect x="40" y="18" width="150" height="34" rx="9" fill="#1d5fa8"/><rect x="40" y="40" width="150" height="6" fill="#f4c20d"/>' +
+  '<g fill="#dfe9f5"><rect x="52" y="24" width="18" height="12" rx="2"/><rect x="76" y="24" width="18" height="12" rx="2"/><rect x="100" y="24" width="18" height="12" rx="2"/><rect x="124" y="24" width="18" height="12" rx="2"/><rect x="148" y="24" width="18" height="12" rx="2"/></g>' +
+  '<path d="M190 22q10 4 10 15t-10 15" fill="#1d5fa8"/><rect x="194" y="27" width="5" height="10" rx="1.5" fill="#dfe9f5"/></svg>';
+const EE_GLUECKAUF = '<svg viewBox="-2.2 -2.6 4.4 4.6" width="134" height="140" aria-hidden="true">' +
+  '<g transform="rotate(-40)"><path d="M0 1.5V-1.15" stroke="#6b3e17" stroke-width=".2" stroke-linecap="round"/><rect x="-.42" y="-1.55" width=".84" height=".5" fill="#333"/></g>' +
+  '<g transform="rotate(40)"><path d="M0 1.5V-1.15" stroke="#6b3e17" stroke-width=".2" stroke-linecap="round"/><path d="M-.28 -1.05H.3L.95 -1.3L.3 -1.55H-.28z" fill="#333"/></g></svg>';
+function eeCard(html, ms) {                           // Einblendung: Klick schließt, sonst nach ms Millisekunden
+  document.querySelectorAll('.ee-card').forEach(e => e.remove());
+  const o = document.createElement('div'); o.className = 'ee-card'; o.innerHTML = html;
+  const close = () => { o.classList.add('out'); setTimeout(() => o.remove(), 500); };
+  o.addEventListener('click', close); document.body.appendChild(o); setTimeout(close, ms);
+}
+function eeKnappe() { eeCard(EE_GLUECKAUF + '<div class="ee-ga">Glück auf!</div><div class="ee-big">04 mal geklickt … ein echter Knappe!</div>', 6000); }
+function eeSchwebebahn() {
+  if (document.querySelector('.ee-bahn')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { eeKnappe(); return; }
+  const b = document.createElement('div'); b.className = 'ee-bahn'; b.innerHTML = EE_BAHN;
+  document.body.appendChild(b); setTimeout(() => { b.remove(); eeKnappe(); }, 5200);
+}
+function eeNachspielzeit() {
+  eeCard('<div class="ee-min">+4</div><div class="ee-big">4 Minuten Nachspielzeit</div><div class="ee-ga">Das legendäre Derby: 4:4 nach 0:4</div>' +
+    '<p>D**** gegen Schalke, 25. November 2017: Zur Pause führt der B*B 4:0. Danach trifft nur noch Schalke, und in der 94. Minute köpft Naldo nach Ecke von Konoplyanka das 4:4.</p>' +
+    '<p class="ee-src">„Es kam, wie es kommen musste.“ (kicker, Spielbericht)</p>' +
+    '<p class="ee-src ee-fair">Achtung, nur ein Spaß. Am Ende sind wir in den Farben getrennt, aber in den Werten vereint! Setzt euch für einen fairen und respektvollen Sport ein!!</p>', 30000);
+}
+let eeClicks = [];
+document.querySelector('#panel .logo').addEventListener('click', () => {
+  const t = Date.now(); eeClicks = eeClicks.filter(x => t - x < 2000); eeClicks.push(t);
+  if (eeClicks.length >= 4) { eeClicks = []; eeSchwebebahn(); }
+});
 
 // ---- SVG-Code anzeigen (v8.8): derselbe Inhalt wie „Export klein“ bzw. „Speichern“, als Text zum Kopieren
 const SVG_SHOW_MAX = 1.5e6;                      // längere Codes nur gekürzt anzeigen – „Kopieren“ liefert immer alles

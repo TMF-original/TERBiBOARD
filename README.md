@@ -1,4 +1,4 @@
-# TERBiBOARD (Version 10.3, Stand 2026-12-04)
+# TERBiBOARD (Version 10.4, Stand 2026-12-23)
 
 ### Vorwort · Preface
 
@@ -207,6 +207,7 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 
 ## Änderungsprotokoll
 
+- **v10.4 (2026-12-23):** Zwei kleine Überraschungen eingebaut. Sie sind reine Anzeige und landen nie im Tafelbild, in der Datei oder im Druck. Wer sie findet, darf sie behalten. Einzeldatei aktualisiert.
 - **v10.3 (2026-12-04):** Der aktuelle Dateiname steht jetzt unter dem Logo (• = ungespeicherte Änderungen) und weiterhin im Fenstertitel. Eigener Knopf „Speichern unter“ ⇲ im Kopf neben 💾. Speichern und Speichern unter sind auch dort getrennt, wo nur heruntergeladen werden kann (Firefox, Android): „Speichern“ behält den Namen, „Speichern unter“ fragt nach einem neuen. Per Drag & Drop geöffnete Dateien merkt sich Chrome/Edge jetzt, Strg+S speichert dorthin. Vorwort (DE/EN) in README, Handbuch und Board-Hilfe. Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.2 (2026-12-01):** Timer-Ende: statt des Gongs piept „TERBI“ als Morsecode (– · ·–· –··· ··, ca. 3,5 s, Web Audio, weiter ohne Audiodatei; abschaltbar über „Ton am Ende“). Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.1 (2026-11-28):** Namenslisten für Zufallswahl und Gruppen bilden: Umschalter Zahlen | Namen, Listen eintippen oder aus .txt/.md laden, Anwesenheit per Häkchen, Sichern als .txt, Löschen mit Bestätigung. „Zufallszahl“ heißt jetzt „Zufallswahl“. Hilfe und Handbuch ergänzt. Einzeldatei neu erzeugt.
