@@ -22,9 +22,34 @@ body{display:flex;font:13px/1.3 system-ui,"Segoe UI",sans-serif}
 #collapse{flex:0 0 28px;font-size:16px}
 .preface{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 .preface p{margin:6px 0}
-.fname{margin-top:5px;font-size:12px;font-weight:600;color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fname{display:flex;align-items:center;gap:4px;width:100%;min-height:30px;margin-top:5px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:#fff;
+  font:600 12px system-ui,"Segoe UI",sans-serif;color:var(--acc);text-align:left;cursor:pointer}
+.fname:hover,.fname[aria-expanded=true]{background:var(--soft);border-color:var(--acc2)}
+#curName{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcount{display:none;min-width:18px;padding:0 4px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;line-height:18px;text-align:center}
+.fname.many .fcount{display:block}
+.fchev{font-size:10px}
 .fname.dirty{color:#9a5b00}
-body.collapsed .fname{display:none}
+body.collapsed .fname{justify-content:center;gap:2px;padding:0}
+body.collapsed #curName{display:none}
+body.collapsed .fcount{display:block}
+/* v10.6: Liste der geöffneten Boards */
+#boardPop{position:fixed;z-index:30;display:none;flex-direction:column;width:min(320px,calc(100vw - 12px));padding:8px;
+  background:#f7fbf2;color:var(--fg);border:2px solid var(--acc);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.25);user-select:none;-webkit-user-select:none}
+#boardPop.open{display:flex}
+.bp-head{padding:0 4px 6px;font-weight:700;color:var(--acc)}
+#boardList{overflow-y:auto;min-height:0}
+.bp-row{display:flex;margin-bottom:4px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.bp-row.active{border-color:var(--acc);background:var(--soft)}
+#boardPop button{font:inherit;color:inherit;cursor:pointer}
+.bp-open{flex:1;min-width:0;min-height:46px;padding:4px 10px;border:0;background:none;text-align:left}
+.bp-name{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-open small{color:var(--muted)}
+#boardPop .bp-x{flex:0 0 46px;border:0;border-left:1px solid var(--line);background:none;font-size:20px}
+.bp-open:hover,#boardPop .bp-x:hover{background:rgba(137,181,85,.25)}
+.bp-foot{display:flex;gap:6px;padding-top:4px}
+.bp-foot button{flex:1;min-height:42px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#boardPop .bp-foot .primary{background:var(--acc);border-color:var(--acc);color:#fff}
 .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--acc2) transparent}
 .sec{padding:2px 0 6px;border-bottom:1px solid var(--line)}
 .title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--acc);padding:8px 10px 4px}
@@ -104,7 +129,7 @@ body.barh .logo{width:44px;height:44px;flex-basis:44px}
 body.barh .wordmark,body.barh .title,body.barh #collapse,body.barh .glong,body.barh .tile .lab,body.barh .wline:empty{display:none}
 body.barh .headbtns{grid-column:2;grid-row:1;margin:0}
 body.barh .hbtn{flex:0 0 34px;height:32px}
-body.barh .fname{grid-column:2;grid-row:2;width:148px;margin:1px 0 0;font-size:11px;line-height:14px}
+body.barh .fname{grid-column:2;grid-row:2;width:148px;min-height:22px;margin:3px 0 0;font-size:11px}
 body.barh .scroll{display:contents}
 body.barh .sec{display:flex;align-items:center;gap:10px;border:0;padding:0}
 body.barh .tools{display:flex;padding:0}
@@ -264,7 +289,7 @@ textarea.wbedit{position:absolute;left:0;top:0;margin:0;border:1px dashed #18623
 #printArea{display:none}
 @media print{
   html,body{height:auto;overflow:visible;background:#fff;display:block}
-  #panel,#toast,.dlg,#container,#timerMini,.ee-bahn,.ee-card{display:none!important}
+  #panel,#toast,.dlg,#boardPop,#container,#timerMini,.ee-bahn,.ee-card{display:none!important}
   #printArea{display:block}
   #printArea .pp{break-after:page;page-break-after:always;break-inside:avoid;overflow:hidden}
   #printArea .pp:last-child{break-after:auto;page-break-after:auto}

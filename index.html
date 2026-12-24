@@ -39,7 +39,7 @@
 <nav id="panel" aria-label="Werkzeuge">
   <div class="head">
     <div class="brand"><img class="logo" src="logo.png" alt="TERBi Teaching"><span class="wordmark"><b>TERBi</b>BOARD</span></div>
-    <div class="fname" id="curFile" title="Noch nicht gespeichert">Unbenannt</div>
+    <button class="fname" id="curFile" title="Geöffnete Boards" aria-haspopup="dialog" aria-expanded="false"><span id="curName">Unbenannt</span><span id="curCount" class="fcount">1</span><span class="fchev">▾</span></button>
     <div class="headbtns" id="headBtns"><button id="collapse" class="hbtn" title="Panel ein-/ausklappen">‹</button></div>
   </div>
   <div class="scroll">
@@ -55,6 +55,12 @@
     <div id="groups"></div>
   </div>
 </nav>
+
+<div id="boardPop" role="dialog" aria-label="Geöffnete Boards">
+  <div class="bp-head">Geöffnete Boards</div>
+  <div id="boardList"></div>
+  <div class="bp-foot"><button id="bpNew">＋ Neu</button><button id="bpOpen" class="primary">Datei öffnen …</button></div>
+</div>
 
 <div id="container">
   <svg id="board" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -75,6 +81,7 @@
       <dt>Strg+Enter / Esc</dt><dd>Textbearbeitung beenden</dd>
       <dt>Z / Strg+Z</dt><dd>Rückgängig &nbsp;·&nbsp; <b>Y / Strg+Y</b>: Wiederholen</dd>
       <dt>Strg+S / O</dt><dd>SVG speichern / öffnen (Strg+Shift+S: Speichern unter); der Dateiname steht unter dem Logo, • = ungespeichert</dd>
+      <dt>Mehrere Boards</dt><dd>Tipp auf den Dateinamen unter dem Logo: Liste der geöffneten Boards zum Umschalten, × schließt, dazu „Neu“ und „Datei öffnen“. Neu und Öffnen legen ein weiteres Board an. Offene Boards sind nach einem Neustart im selben Browser wieder da.</dd>
       <dt>C / X / V</dt><dd>Auswahl kopieren, ausschneiden, einfügen</dd>
       <dt>⌫ / Entf</dt><dd>Letztes Element bzw. Auswahl entfernen</dd>
       <dt>E</dt><dd>Fläche nach unten verlängern (Strg+E: auf Inhalt kürzen)</dd>
@@ -219,7 +226,7 @@
 <div id="dlgBackup" class="dlg">
   <div class="dlg-head">Aus Backup laden <button class="x">×</button></div>
   <div class="dlg-body"><div id="backupList" class="backups"></div>
-  <p class="small">Backups werden automatisch alle 2 Minuten im Browser angelegt (die letzten 12).</p></div>
+  <p class="small">Backups werden automatisch alle 2 Minuten im Browser angelegt (die letzten 12, von jedem Board möglichst mindestens das neueste).</p></div>
 </div>
 
 <div id="dlgPdf" class="dlg wide">
@@ -266,7 +273,7 @@
 <input type="file" id="imgInput" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml,.svg" hidden>
 <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden>
 <input type="file" id="htmlInput" accept=".html,.htm,text/html,image/*" multiple hidden>
-<input type="file" id="svgInput" accept=".svg,image/svg+xml" hidden>
+<input type="file" id="svgInput" accept=".svg,image/svg+xml" multiple hidden>
 <input type="file" id="nlFile" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
 
 <script src="katex.min.js"></script>

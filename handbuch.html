@@ -38,7 +38,7 @@ a{color:var(--acc)}
 <header>
   <img src="logo.png" alt="TERBi Teaching">
   <div><h1><b>TERBi</b>BOARD – Handbuch</h1>
-  <div class="sub">Digitales Whiteboard für den Unterricht · Version 10.5 · freie Bildungsressource (GPL-3.0)</div></div>
+  <div class="sub">Digitales Whiteboard für den Unterricht · Version 10.6 · freie Bildungsressource (GPL-3.0)</div></div>
 </header>
 
 <nav class="toc"><b>Inhalt</b>
@@ -80,7 +80,7 @@ a{color:var(--acc)}
 <p><b>Breite und Zoom:</b> Jedes neue Board ist gleich breit (1460 Einheiten, wie die Tafelbilder) und füllt bei 100 % die Fensterbreite. Mit der Zeile <b>Zoom</b> im Menü (− / + / ↔), <kbd>Strg</kbd>+Mausrad, <kbd>Strg</kbd>+<kbd>+</kbd> / <kbd>Strg</kbd>+<kbd>−</kbd> oder auf dem Tablet mit zwei Fingern wird die Anzeige zwischen 50 % und 200 % verkleinert oder vergrößert; <kbd>Strg</kbd>+<kbd>0</kbd> bzw. ↔ kehrt zu 100 % zurück. Über 100 % lässt sich auch waagerecht scrollen. Der Zoom gilt nur für die Anzeige auf diesem Gerät (das zweite Fenster hat einen eigenen) – an der Datei und am Ausdruck ändert er nichts. Ältere Boards behalten ihre gespeicherte Breite.</p>
 <table>
 <tr><th>Bereich</th><th>Inhalt</th></tr>
-<tr><td>Kopf</td><td>Logo, <b>Speichern</b> 💾, <b>Öffnen</b> 📂, Leiste nach unten/links, Menü ein-/ausklappen ‹ ›</td></tr>
+<tr><td>Kopf</td><td>Logo, Dateiname (Tipp öffnet die Liste der Boards), <b>Speichern</b> 💾, <b>Öffnen</b> 📂, Leiste nach unten/links, Menü ein-/ausklappen ‹ ›</td></tr>
 <tr><td>Werkzeug</td><td>Stift, Auswahl, Text, Linienradierer, Objektradierer</td></tr>
 <tr><td>Farbe &amp; Stärke</td><td>10 Farben · drei Stärken: fein, mittel, <b>Textmarker</b> (schräger, halbtransparenter Balken) · Schriftgröße A⁻ / A⁺ · Textrahmen ▢</td></tr>
 <tr><td>Zoom</td><td>− / + / ↔ (Einpassen): Anzeige verkleinern oder vergrößern</td></tr>
@@ -150,6 +150,8 @@ a{color:var(--acc)}
 <h2 id="datei">9. Speichern, Öffnen &amp; Backups</h2>
 <ul>
   <li><b>Speichern</b> 💾 <kbd>Strg</kbd>+<kbd>S</kbd> schreibt ohne Rückfrage in die aktuelle Datei (in Chrome/Edge wird sie überschrieben; in Firefox und auf Android wird unter demselben Namen heruntergeladen). <b>Speichern unter</b> ⇲ <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> fragt immer nach Ort bzw. Namen. Der aktuelle Dateiname steht unter dem Logo und im Fenstertitel; ein • davor heißt: ungespeicherte Änderungen. <b>Öffnen</b> <kbd>O</kbd>. Format: SVG mit Bearbeitungsdaten – voll weiterbearbeitbar.</li>
+  <li><b>Mehrere Boards (ab 10.6):</b> Ein Tipp auf den Dateinamen unter dem Logo öffnet die Liste der geöffneten Boards; die Zahl daneben zeigt, wie viele es sind. Tippen wechselt das Board, <b>×</b> schließt es (bei ungespeicherten Änderungen mit Nachfrage). <i>Neu</i>, <i>Öffnen</i>, Hineinziehen und Doppelklick auf eine .svg-Datei legen ein weiteres Board an, das bisherige bleibt offen. Jedes Board behält Inhalt, Rückgängig-Verlauf, Scrollstelle und Datei. Mit <kbd>C</kbd> und <kbd>V</kbd> lassen sich Elemente von einem Board ins andere kopieren.</li>
+  <li><b>Wiederherstellung:</b> Offene Boards sind nach Neuladen oder Neustart im selben Browser wieder da, auch ungespeicherte (ohne Rückgängig-Verlauf). An gemeinsam genutzten Geräten sieht sie deshalb auch die nächste Person: Boards vor dem Verlassen mit × schließen. Backups bleiben davon unberührt.</li>
   <li><b>Export klein:</b> verkleinerte SVG ohne Bearbeitungsdaten – zum Weitergeben.</li>
   <li><b>SVG-Code</b> (<i>Datei → SVG-Code</i>): zeigt den Code zum Kopieren, wahlweise klein oder vollständig.</li>
   <li><b>Als Bild kopieren</b> (<kbd>Shift</kbd>+<kbd>C</kbd>, <i>Datei → Als Bild kopieren</i>): legt die Auswahl – oder, wenn nichts ausgewählt ist, den ganzen Inhalt – als Bild in die Zwischenablage, auf den Inhalt zugeschnitten und in doppelter Auflösung. In Word, PowerPoint, Teams oder einer E-Mail einfach mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen. (Browser legen Bilder als PNG ab; beim Einfügen ist das ein ganz normales Bild.) Lässt der Browser die Zwischenablage nicht zu – etwa auf manchen Tablets –, wird das Bild stattdessen als JPG heruntergeladen. Internet-Bilder innerhalb von HTML-Seiten fehlen im kopierten Bild.</li>
@@ -162,6 +164,7 @@ a{color:var(--acc)}
   <li><kbd>F</kbd> (oder <i>Extras → Zweites Fenster</i>) öffnet TERBiBOARD ein zweites Mal. Fenster auf das zweite Display ziehen, dort <kbd>F11</kbd> für Vollbild.</li>
   <li>Beide Fenster sind <b>live gekoppelt</b> und bearbeitbar: Striche erscheinen beim Absetzen, <b>Text schon beim Tippen</b>.</li>
   <li><b>Scrollen koppeln</b> (beim Öffnen automatisch an): Beide Fenster zeigen dieselbe Stelle oben links – egal, in welchem gescrollt wird. Ausschalten unter <i>Extras</i>.</li>
+  <li>Beim Wechsel des Boards wechselt das andere Fenster mit; die Liste funktioniert in beiden Fenstern.</li>
   <li>Rückgängig wirkt auf den gemeinsamen Stand. Wird das Hauptfenster neu geladen, das zweite Fenster neu öffnen.</li>
 </ul>
 
@@ -224,7 +227,7 @@ a{color:var(--acc)}
 <p><b>Herzlichen Dank an Prof. Dr. Edmund Weitz</b>, dessen <a href="https://weitz.de/weitzboard/">Weitzboard</a> Vorbild und Inspiration für TERBiBOARD war. TERBiBOARD ist eine eigenständige Neuentwicklung und enthält keinen Code des Weitzboards.</p>
 <p>Enthaltene Bibliotheken: KaTeX (MIT-Lizenz) und PDF.js (Apache-2.0), siehe <code>THIRD-PARTY-LICENSES.txt</code>.</p>
 
-<footer>© 2026 DocTERBi (TERBi Teaching) ☺ · TERBiBOARD 10.5 · GNU GPL v3.0</footer>
+<footer>© 2026 DocTERBi (TERBi Teaching) ☺ · TERBiBOARD 10.6 · GNU GPL v3.0</footer>
 </div>
 </body>
 </html>

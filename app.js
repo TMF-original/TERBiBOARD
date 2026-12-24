@@ -45,7 +45,7 @@ let dirty = false, fileHandle = null, fileName = null, fingerDraw = false;
 let clip = null, pasteCount = 0, lastStrokeId = null, lastPointer = null;
 let idc = 0;
 // Fensterkennung im Präfix, damit zwei gekoppelte Fenster keine gleichen ids vergeben
-const IDP = 'e' + Math.random().toString(36).slice(2, 5);
+const IDP = 'e' + Math.random().toString(36).slice(2, 7);   // v10.6: länger, da mehrere Boards und Sitzungen zusammenkommen
 const nid = () => IDP + (++idc).toString(36);
 const IS_MIRROR = location.hash === '#mirror';
 
@@ -561,6 +561,131 @@ function handlePts(B) {
   return [[x, y], [x + w/2, y], [x + w, y], [x + w, y + h/2], [x + w, y + h], [x + w/2, y + h], [x, y + h], [x, y + h/2]];
 }
 
+// ===================================================================== Mehrere Boards (v10.6)
+// Das sichtbare Board liegt wie bisher in den globalen Variablen (els, W, H, …). Beim Wechsel wandert
+// der Stand nach `cur`, das neue Board kommt von dort zurück. Je Board: Inhalt, Verlauf, Datei, Scrollstelle.
+const newBid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let boards = [], cur = null, fileMod = 0;
+let remoteList = null, remoteBid = null;              // nur 2. Fenster: Liste und Kennung vom Hauptfenster
+let busy = 0;                                         // laufender Import: kein Wechsel, sonst landet er im falschen Board
+const locked = fn => async (...a) => { busy++; try { return await fn(...a); } finally { busy--; } };
+insertImageFile = locked(insertImageFile); optimizeImages = locked(optimizeImages);
+importPdfPages = locked(importPdfPages); importHtmlText = locked(importHtmlText);
+const isRemote = () => IS_MIRROR && !!peer;
+const live = b => b === cur ? { els, W, H, mb, fmt: pageFmt, dirty, fileHandle, fileName, fileMod } : b;
+const boardLabel = b => { const n = live(b).fileName; return n ? n.replace(/\.svg$/i, '') : 'Unbenannt' + (b.no > 1 ? ' ' + b.no : ''); };
+const isPristine = () => !els.length && !fileName && !dirty && !undoStack.length && !redoStack.length;
+const anyDirty = () => boards.filter(b => live(b).dirty).length;
+function addBoard() {                                 // neuer Eintrag mit kleinster freier „Unbenannt“-Nummer
+  const used = new Set(boards.filter(b => !live(b).fileName).map(b => b.no));
+  let no = 1; while (used.has(no)) no++;
+  const b = { id: newBid(), no, undo: [], redo: [], y: 0, x: 0 };
+  boards.push(b); return b;
+}
+cur = addBoard();
+function canSwitch() { if (busy) toast('Bitte erst das Einfügen abschließen', 2000); return !busy; }
+function leaveBoard() {                               // Stand des sichtbaren Boards ablegen
+  if (editing) commitEdit();
+  if (dirty) backup(false);
+  Object.assign(cur, live(cur), { undo: undoStack, redo: redoStack, y: cont.scrollTop / scale(), x: cont.scrollLeft / scale() });
+}
+function clearView() {
+  closeDialogs(true); sel.clear(); breakCache = null; lastStrokeId = null; lastPointer = null;
+  for (const id of [...previews.keys()]) dropPreview(id);
+}
+function enterBoard(b) {
+  clearView();
+  cur = b; ({ els, W, H, mb, fileHandle, fileName, fileMod } = b); undoStack = b.undo; redoStack = b.redo;
+  if (b.fmt !== pageFmt) { pageFmt = b.fmt; setPageStyle(); try { localStorage.setItem('wb2.fmt', pageFmt); } catch (e) {} }
+  applySize(); render(); drawUi(); syncPanel(); setDirty(b.dirty);
+  cont.scrollTop = b.y * scale(); cont.scrollLeft = b.x * scale();
+  syncBoard();
+}
+function enterBlank() {                               // leeres Board anlegen und zeigen
+  clearView();
+  cur = addBoard(); els = []; mb = []; undoStack = []; redoStack = []; fileHandle = null; fileName = null; fileMod = 0;
+  freshSize(); cont.scrollTop = 0; cont.scrollLeft = 0; applySize(); render(); drawUi(); setDirty(false); resetPen();
+  syncBoard();
+}
+function syncBoard() {                                // 2. Fenster wechselt mit
+  if (!peer || IS_MIRROR) return;
+  clearTimeout(syncTimer); sendState(true); sendView();
+}
+function switchTo(id) {
+  if (isRemote()) { post({ type: 'cmd', c: 'switch', id }); return true; }
+  const b = boards.find(x => x.id === id);
+  if (!b) return false;
+  if (b === cur) return true;
+  if (!canSwitch()) return false;
+  leaveBoard(); enterBoard(b); return true;
+}
+function roomForNew() {                               // vor dem Laden: leeres Board weiterverwenden, sonst neues anlegen
+  if (editing) commitEdit();
+  if (isPristine()) return true;
+  if (!canSwitch()) return false;
+  leaveBoard(); enterBlank(); return true;
+}
+function closeBoard(id, sure) {
+  const ask = n => confirm(`„${n}“ hat ungespeicherte Änderungen.\n\nTrotzdem schließen?`);
+  if (isRemote()) {
+    const r = (remoteList || []).find(x => x.id === id);
+    if (r && (!r.dirty || ask(r.label))) post({ type: 'cmd', c: 'close', id });
+    return;
+  }
+  const b = boards.find(x => x.id === id);
+  if (!b || !canSwitch()) return;
+  if (b === cur && editing) commitEdit();
+  const l = live(b), i = boards.indexOf(b);
+  if (l.dirty && (l.els.length || l.fileName) && !sure && !ask(boardLabel(b))) return;
+  if (b !== cur) { boards.splice(i, 1); renderBoards(); schedulePersist(); return; }
+  if (dirty) backup(false);
+  boards.splice(i, 1);
+  if (boards.length) enterBoard(boards[Math.min(i, boards.length - 1)]); else enterBlank();
+}
+// ---- Liste „Geöffnete Boards“ (Tipp auf den Dateinamen)
+let listSig = '';
+const boardList = () => isRemote() ? remoteList || [] : boards.map(b => ({ id: b.id, label: boardLabel(b), name: live(b).fileName, dirty: !!live(b).dirty, active: b === cur }));
+function renderBoards() {
+  const list = boardList(), sig = JSON.stringify(list);
+  if (sig === listSig) return;
+  listSig = sig;
+  if (!IS_MIRROR) post({ type: 'boards', list });
+  $('curCount').textContent = list.length || 1;
+  $('curFile').classList.toggle('many', list.length > 1);
+  if ($('boardPop').classList.contains('open')) fillBoardPop();
+}
+function fillBoardPop() {
+  const box = $('boardList'), mkEl = (tag, cls, txt) => { const n = document.createElement(tag); n.className = cls; if (txt) n.textContent = txt; return n; };
+  box.replaceChildren(...boardList().map(b => {
+    const row = mkEl('div', 'bp-row' + (b.active ? ' active' : '')), open = mkEl('button', 'bp-open'), x = mkEl('button', 'bp-x', '×');
+    open.append(mkEl('span', 'bp-name', (b.dirty ? '• ' : '') + b.label), mkEl('small', '', b.dirty ? 'ungespeicherte Änderungen' : b.name ? 'gespeichert' : 'noch nicht gespeichert'));
+    open.addEventListener('click', () => { closeBoardPop(); switchTo(b.id); });
+    x.title = `„${b.label}“ schließen`; x.setAttribute('aria-label', x.title);
+    x.addEventListener('click', () => closeBoard(b.id));
+    row.append(open, x); return row;
+  }));
+}
+function closeBoardPop() {                            // true, wenn die Liste offen war
+  const p = $('boardPop'), was = p.classList.contains('open');
+  p.classList.remove('open'); $('curFile').setAttribute('aria-expanded', 'false'); return was;
+}
+function toggleBoardPop() {
+  if (closeBoardPop()) return;
+  if (editing) commitEdit();
+  fillBoardPop();
+  const p = $('boardPop'), r = $('curFile').getBoundingClientRect(); p.classList.add('open');
+  $('curFile').setAttribute('aria-expanded', 'true');
+  p.style.left = Math.max(6, Math.min(r.left, innerWidth - p.offsetWidth - 6)) + 'px';
+  const up = barH, edge = up ? innerHeight - $('panel').getBoundingClientRect().top + 6 : r.bottom + 4;
+  p.style.top = up ? 'auto' : edge + 'px'; p.style.bottom = up ? edge + 'px' : 'auto';
+  p.style.maxHeight = (innerHeight - edge - 8) + 'px';
+}
+$('curFile').addEventListener('pointerdown', e => e.preventDefault());
+$('curFile').addEventListener('click', toggleBoardPop);
+$('bpNew').addEventListener('click', () => { closeBoardPop(); newBoard(); });
+$('bpOpen').addEventListener('click', () => { closeBoardPop(); openFile(); });
+window.addEventListener('resize', closeBoardPop);
+
 // ===================================================================== Änderungen / Undo
 function snapshot() { return { els, H, mb, fmt: pageFmt }; }
 function commitChange(before) {
@@ -583,12 +708,14 @@ function redo() { if (!redoStack.length) return toast('Nichts zu wiederholen'); 
 function pruneSel() { const ids = new Set(els.map(e => e.id)); for (const id of [...sel]) if (!ids.has(id)) sel.delete(id); }
 function setDirty(v) {                               // v10.3: Name auch sichtbar im Panel-Kopf (Tablet, Vollbild)
   dirty = v;
+  const lab = isRemote() ? ((remoteList || []).find(b => b.active) || {}).label || 'Unbenannt' : boardLabel(cur);
   const n = fileName ? fileName.replace(/\.svg$/i, '') : '';
   document.title = (v ? '• ' : '') + (n ? n + ' – ' : '') + 'TERBiBOARD' + (IS_MIRROR ? ' (2. Fenster)' : '');
   const el = $('curFile'); if (!el) return;
-  el.textContent = (v ? '• ' : '') + (n || 'Unbenannt');
-  el.title = (fileName || 'Noch nicht gespeichert') + (v ? ' – ungespeicherte Änderungen' : ' – gespeichert');
-  el.classList.toggle('dirty', v);
+  $('curName').textContent = (v ? '• ' : '') + (n || lab);
+  el.title = (fileName || 'Noch nicht gespeichert') + (v ? ' – ungespeicherte Änderungen' : fileName ? ' – gespeichert' : '') + ' · Tippen: geöffnete Boards';
+  el.classList.toggle('dirty', !!v);
+  renderBoards(); schedulePersist();
 }
 function replaceEls(map) { return els.map(e => map.has(e.id) ? map.get(e.id) : e); }
 
@@ -1390,7 +1517,9 @@ function toggleBar() {
 let popTap = false;                                   // dieser Kontakt hat ein Popup geschlossen: bloßes Tippen hinterlässt keinen Punkt
 document.addEventListener('pointerdown', e => {
   popTap = false;
-  if (!barH || e.target.closest('.grp') || !closePops()) return;
+  let shut = !e.target.closest('#boardPop,#curFile') && closeBoardPop();   // v10.6: Liste der Boards
+  if (barH && !e.target.closest('.grp') && closePops()) shut = true;
+  if (!shut) return;
   if (!cont.contains(e.target)) return;
   if (mode === 'draw') popTap = true;                 // Losschreiben geht sofort, der Strichanfang bleibt erhalten
   else { e.preventDefault(); e.stopPropagation(); }
@@ -1568,7 +1697,7 @@ document.addEventListener('keydown', e => {
     case 'b': toggleDialog('dlgBackup', showBackups); break;
     case 'q': quit(); break;
     case 'F1': toggleDialog('dlgHelp'); break;
-    case 'Escape': if (!closePops() && !closeDialogs()) { sel.clear(); drawUi(); } break;
+    case 'Escape': if (!closeBoardPop() && !closePops() && !closeDialogs()) { sel.clear(); drawUi(); } break;
     case 'PageDown': cont.scrollTop += v * .9; break;
     case 'PageUp': cont.scrollTop -= v * .9; break;
     case 'Home': cont.scrollTop = 0; break;
@@ -1632,17 +1761,20 @@ function clipPage() {
 }
 function doPrint() { if (editing) commitEdit(); sel.clear(); drawUi(); setTimeout(() => window.print(), 50); }  // Seiten baut 'beforeprint'
 function quit() {
-  if (dirty && !confirm('Ungespeicherte Änderungen verwerfen und beenden?')) return;
-  dirty = false; window.close();
-  setTimeout(() => toast('Bitte den Tab bzw. das Fenster selbst schließen'), 200);
+  if (editing) commitEdit();
+  const n = isRemote() ? 0 : anyDirty();                // v10.6: alle Boards, nicht nur das sichtbare
+  if (n && !confirm((n > 1 ? `${n} Boards haben` : 'Ein Board hat') + ' ungespeicherte Änderungen.\n\nTrotzdem beenden?'
+    + (db ? ' Beim nächsten Start sind die Boards in diesem Browser wieder da.' : ''))) return;
+  if (dirty) backup(false);
+  persistNow(); quitting = true; window.close();
+  setTimeout(() => { quitting = false; toast('Bitte den Tab bzw. das Fenster selbst schließen'); }, 400);
 }
 function newBoard() {
-  if (dirty && !confirm('Ungespeicherte Änderungen verwerfen und neues TERBiBOARD beginnen?')) return;
+  if (isRemote()) return post({ type: 'cmd', c: 'new' });
   if (editing) commitEdit();
-  backup(false);
-  els = []; mb = []; breakCache = null; sel.clear(); undoStack = []; redoStack = []; fileHandle = null; fileName = null;
-  freshSize();
-  cont.scrollTop = 0; applySize(); render(); setDirty(false); resetPen();
+  if (isPristine()) { freshSize(); cont.scrollTop = 0; applySize(); render(); resetPen(); return toast('Dieses Board ist noch leer', 1200); }
+  if (!canSwitch()) return;
+  leaveBoard(); enterBlank();                         // v10.6: das bisherige Board bleibt offen
 }
 function freshSize() {
   W = STD_W;                                      // v9.3: feste Breite statt Fensterbreite
@@ -1883,7 +2015,7 @@ function importVectorSVG(text, name) {
   } finally { host.remove(); }
 }
 
-function loadText(text, name, handle) {
+function loadText(text, name, handle, mod, reload) {   // reload: Datei wurde außerhalb geändert, im selben Board ersetzen
   let b;
   try { b = parseBoard(text); } catch (err) { return toast(err.message); }
   if (!b) { // fremde SVG -> in bearbeitbare Striche/Texte umwandeln
@@ -1897,14 +2029,36 @@ function loadText(text, name, handle) {
     };
     img.src = href; return;
   }
+  if (isRemote()) {                                   // v10.6: Boards verwaltet das Hauptfenster
+    const m = { tb: 1, type: 'open', text, name, mod };
+    try { peer.postMessage({ ...m, handle }, '*'); } catch (e) { post(m); }
+    return;
+  }
   if (editing) commitEdit();
-  commitChange(snapshot());
+  if (reload) commitChange(snapshot()); else if (!roomForNew()) return;
   els = b.els; W = b.W; H = b.H; sel.clear(); mb = b.breaks || []; breakCache = null;
   if (b.fmt === 'portrait' || b.fmt === 'landscape') { pageFmt = b.fmt; setPageStyle(); syncPanel(); }
-  fileName = name || null; fileHandle = handle || null;
+  fileName = name || null; fileHandle = handle || null; fileMod = mod || 0;
   cont.scrollTop = 0; applySize(); render(); setDirty(false);
-  resetPen();
-  toast('Geladen: ' + (name || 'Backup'));
+  resetPen(); syncBoard();
+  toast((reload ? 'Neu geladen: ' : 'Geladen: ') + (name || 'Backup'));
+}
+// v10.6: schon geöffnete Datei nicht doppelt öffnen, sondern dorthin wechseln
+async function openHandle(h) {
+  const f = await h.getFile(), text = await f.text();
+  if (!isRemote()) for (const b of [...boards]) {
+    const bh = live(b).fileHandle;
+    if (!bh || !bh.isSameEntry || !await bh.isSameEntry(h).catch(() => false)) continue;
+    if (!switchTo(b.id)) return;
+    fileHandle = h;
+    if (!dirty && fileMod && f.lastModified !== fileMod) loadText(text, f.name, h, f.lastModified, true);
+    else toast(`„${boardLabel(b)}“ ist schon geöffnet`);
+    return;
+  }
+  loadText(text, f.name, h, f.lastModified);
+}
+async function openHandles(hs) {
+  for (const h of hs) try { await openHandle(h); } catch (err) { toast('Datei konnte nicht geöffnet werden'); }
 }
 
 const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; };
@@ -1931,19 +2085,25 @@ async function canWrite(h) {
   return await h.requestPermission(o) === 'granted';
 }
 async function save(as) {
-  const data = serialize(false);
+  const data = serialize(false), b = cur, snap = els;   // v10.6: gehört zu diesem Board, auch wenn inzwischen gewechselt wird
   const suggested = fileName || `terbiboard_${stamp()}.svg`;
+  const done = (name, h, mod) => {
+    if (b === cur) { fileName = name; fileHandle = h; fileMod = mod; setDirty(els !== snap); }
+    else { Object.assign(b, { fileName: name, fileHandle: h, fileMod: mod, dirty: b.els !== snap }); renderBoards(); schedulePersist(); }
+  };
   if (window.showSaveFilePicker) {
     try {
-      if (fileHandle && !as && !(await canWrite(fileHandle))) fileHandle = null;   // z. B. per Drag & Drop geöffnet
-      if (!fileHandle || as) fileHandle = await showSaveFilePicker({ suggestedName: suggested, types: [{ description: 'TERBiBOARD (SVG)', accept: { 'image/svg+xml': ['.svg'] } }] });
-      const w = await fileHandle.createWritable(); await w.write(data); await w.close();
-      fileName = fileHandle.name; setDirty(false); toast(`Gespeichert: ${fileName} (${kb(data.length)})`); return;
-    } catch (err) { if (err.name === 'AbortError') return; fileHandle = null; }
+      let h = fileHandle;
+      if (h && !as && !(await canWrite(h))) h = null;   // z. B. per Drag & Drop geöffnet
+      if (!h || as) h = await showSaveFilePicker({ suggestedName: suggested, types: [{ description: 'TERBiBOARD (SVG)', accept: { 'image/svg+xml': ['.svg'] } }] });
+      const w = await h.createWritable(); await w.write(data); await w.close();
+      let mod = 0; try { mod = (await h.getFile()).lastModified; } catch (e) {}
+      done(h.name, h, mod); toast(`Gespeichert: ${h.name} (${kb(data.length)})`); return;
+    } catch (err) { if (err.name === 'AbortError') return; }
   }
   let name = suggested;
-  if (as || !fileName) { name = askFileName(suggested); if (!name) return; }
-  download(data, name); fileName = name; setDirty(false); toast(`Heruntergeladen: ${name} (${kb(data.length)})`);
+  if (as || !live(b).fileName) { name = askFileName(suggested); if (!name) return; }
+  download(data, name); done(name, null, 0); toast(`Heruntergeladen: ${name} (${kb(data.length)})`);
 }
 function exportCompact() {
   sel.clear(); drawUi();
@@ -1952,16 +2112,15 @@ function exportCompact() {
   toast(`Export klein: ${kb(new Blob([data]).size)} (nicht weiterbearbeitbar)`, 3000);
 }
 async function openFile() {
-  if (dirty && !confirm('Ungespeicherte Änderungen verwerfen und Datei öffnen?')) return;
   if (window.showOpenFilePicker) {
     try {
-      const [h] = await showOpenFilePicker({ types: [{ description: 'TERBiBOARD (SVG)', accept: { 'image/svg+xml': ['.svg'] } }] });
-      const f = await h.getFile(); loadText(await f.text(), f.name, h); return;
+      const hs = await showOpenFilePicker({ multiple: true, types: [{ description: 'TERBiBOARD (SVG)', accept: { 'image/svg+xml': ['.svg'] } }] });
+      await openHandles(hs); return;
     } catch (err) { if (err.name === 'AbortError') return; }
   }
   $('svgInput').click();
 }
-$('svgInput').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadText(await f.text(), f.name, null); });
+$('svgInput').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; for (const f of fs) loadText(await f.text(), f.name, null); });
 $('imgInput').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) insertImageFile(f).catch(() => toast('Bild konnte nicht geladen werden')); });
 
 // Drag & Drop von Dateien
@@ -1969,12 +2128,18 @@ cont.addEventListener('dragover', e => e.preventDefault());
 cont.addEventListener('drop', async e => {
   e.preventDefault();
   const f = e.dataTransfer.files[0];
-  const it = e.dataTransfer.items && e.dataTransfer.items[0];   // v10.3: Handle sofort anfordern (nur während des Events möglich)
-  const hP = it && it.getAsFileSystemHandle ? it.getAsFileSystemHandle().catch(() => null) : Promise.resolve(null);
+  const files = [...e.dataTransfer.files];                      // v10.3: Handles sofort anfordern (nur während des Events möglich)
+  const hP = [...(e.dataTransfer.items || [])].filter(i => i.kind === 'file').map(i => i.getAsFileSystemHandle ? i.getAsFileSystemHandle().catch(() => null) : null);
   if (f && [...e.dataTransfer.files].some(isHtmlFile)) { importHtmlFiles(e.dataTransfer.files); return; }   // v9.5
   if (f) {
     if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { openPdf(f); return; }
-    if (/\.svg$/i.test(f.name)) { const h = await hP; loadText(await f.text(), f.name, h && h.kind === 'file' ? h : null); }
+    if (/\.svg$/i.test(f.name)) {                                // v10.6: auch mehrere auf einmal
+      for (const [i, g] of files.entries()) {
+        if (!/\.svg$/i.test(g.name)) continue;
+        const h = await hP[i];
+        if (h && h.kind === 'file') await openHandles([h]); else loadText(await g.text(), g.name, null);
+      }
+    }
     else if (f.type.startsWith('image/')) { lastPointer = toLogical(e); insertImageFile(f); }
     return;
   }
@@ -1983,17 +2148,22 @@ cont.addEventListener('drop', async e => {
 
 // ===================================================================== Backups
 const BK = 'wb2.backups';
-let lastBackupSig = '';
 function readBackups() { try { return JSON.parse(localStorage.getItem(BK) || '[]'); } catch (e) { return []; } }
+function dropBackup(list) {                 // v10.6: zuerst alte Stände, das neueste Backup jedes Boards möglichst behalten
+  for (let i = list.length - 1; i > 0; i--) if (list.findIndex(b => b.bid === list[i].bid) < i) { list.splice(i, 1); return; }
+  list.pop();
+}
 function backup(manual) {
   if (IS_MIRROR) { if (manual) toast('Backups legt das Hauptfenster an'); return; }
   if (!els.length) { if (manual) toast('Leeres TERBiBOARD – kein Backup nötig'); return; }
-  const data = serialize(false), sig = data.length + ':' + data.slice(-200);
-  if (!manual && sig === lastBackupSig) return;
-  let list = readBackups(); list.unshift({ t: Date.now(), name: fileName, svg: data }); list = list.slice(0, 12);
+  if (!manual && !editing && (!dirty || cur.bkEls === els)) return;
+  const data = serialize(false), list = readBackups(), last = list.find(b => b.bid === cur.id);
+  if (!manual && last && last.svg === data) { cur.bkEls = els; return; }
+  list.unshift({ t: Date.now(), name: fileName, bid: cur.id, svg: data });
+  while (list.length > 12) dropBackup(list);
   while (list.length) {
-    try { localStorage.setItem(BK, JSON.stringify(list)); lastBackupSig = sig; if (manual) toast('Backup angelegt'); return; }
-    catch (e) { list.pop(); }
+    try { localStorage.setItem(BK, JSON.stringify(list)); cur.bkEls = els; if (manual) toast('Backup angelegt'); return; }
+    catch (e) { dropBackup(list); }
   }
   if (manual) toast('Backup fehlgeschlagen (Speicher voll)');
 }
@@ -2004,7 +2174,7 @@ function showBackups() {
   list.forEach(b => {
     const btn = document.createElement('button'), d = new Date(b.t);
     btn.textContent = d.toLocaleDateString('de-DE') + ' ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + (b.name ? ' · ' + b.name : '') + ' · ' + kb(b.svg.length);
-    btn.addEventListener('click', () => { closeDialogs(); loadText(b.svg, b.name, null); setDirty(true); });
+    btn.addEventListener('click', () => { closeDialogs(); const old = cur; loadText(b.svg, b.name, null); if (cur !== old || els.length) setDirty(true); });
     box.appendChild(btn);
   });
   openDialog('dlgBackup');
@@ -2012,7 +2182,80 @@ function showBackups() {
 var backupDue = false;                     // v9.9: Auto-Backup nie während der Texteingabe (serialize() würde das Textfeld schließen)
 setInterval(() => { if (editing) backupDue = true; else backup(false); }, 120000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) backup(false); });
-window.addEventListener('beforeunload', e => { post({ type: 'bye' }); if (IS_MIRROR) return; if (dirty) { backup(false); e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { post({ type: 'bye' }); if (IS_MIRROR) return; if (dirty) backup(false); persistNow(); if (!quitting && anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+// ===================================================================== Offene Boards merken (v10.6)
+// IndexedDB statt localStorage: mehr Platz, kein Umweg über SVG, Dateizugriff bleibt erhalten.
+// Jedes Fenster hat eine Sitzung (SID) und hält dazu eine Web-Lock. Boards, deren Fenster nicht mehr lebt,
+// übernimmt das nächste startende Fenster. Der Rückgängig-Verlauf wird nicht gemerkt.
+const SID = newBid(), LOCK = 'terbiboard-sitzung-';
+var db = null, quitting = false, saveT = 0, saveSince = 0, savedIds = new Set(), restoring = false;
+const reqP = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+function openDb() {
+  const r = indexedDB.open('terbiboard', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('boards', { keyPath: 'id' }); r.result.createObjectStore('sitzungen', { keyPath: 'sid' }); };
+  return reqP(r);
+}
+function schedulePersist() {                // nach kurzer Schreibpause, spätestens nach 15 s
+  if (!db || restoring) return;
+  if (!saveSince) saveSince = Date.now();
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { if (drag && Date.now() - saveSince < 60000) schedulePersist(); else persistNow(); }, Date.now() - saveSince > 15000 ? 0 : 1500);
+}
+function persistNow() {
+  if (!db || restoring) return;
+  clearTimeout(saveT); saveSince = 0;
+  try {
+    const tx = db.transaction(['boards', 'sitzungen'], 'readwrite'), st = tx.objectStore('boards'), ids = new Set(), view = {};
+    for (const b of boards) {
+      const l = live(b);
+      if (!l.els.length && !l.fileName) continue;                 // leere Boards nicht merken
+      ids.add(b.id); view[b.id] = b === cur ? cont.scrollTop / scale() : b.y;
+      const k = b.saved;                                          // nur geänderte Boards schreiben
+      if (k && k.els === l.els && k.mb === l.mb && k.H === l.H && k.fmt === l.fmt && k.dirty === l.dirty && k.fileName === l.fileName && k.fileHandle === l.fileHandle) continue;
+      const r = { id: b.id, sid: SID, no: b.no, els: l.els, W: l.W, H: l.H, mb: l.mb, fmt: l.fmt, dirty: !!l.dirty, fileName: l.fileName, fileMod: l.fileMod };
+      try { st.put({ ...r, fileHandle: l.fileHandle }); } catch (e) { st.put(r); }   // Dateizugriff nicht speicherbar
+      b.saved = l === b ? { ...b, saved: null, undo: null, redo: null } : l;
+    }
+    for (const id of savedIds) if (!ids.has(id)) st.delete(id);
+    savedIds = ids;
+    tx.objectStore('sitzungen').put({ sid: SID, t: Date.now(), order: [...ids], active: cur.id, view });
+    tx.onabort = () => { for (const b of boards) b.saved = null; toast('Offene Boards konnten nicht gemerkt werden – bitte speichern', 3500); };
+  } catch (e) { console.warn(e); }
+}
+async function restoreBoards() {
+  if (IS_MIRROR || !window.indexedDB || !navigator.locks) return;
+  let old = null; try { old = sessionStorage.getItem('wb2.sid'); sessionStorage.setItem('wb2.sid', SID); } catch (e) {}
+  const con = await openDb();
+  navigator.locks.request(LOCK + SID, () => new Promise(() => {})).catch(() => {});   // bis zum Schließen gehalten
+  await navigator.locks.request('terbiboard-uebernahme', async () => {
+    const alive = async () => new Set((await navigator.locks.query()).held.map(l => l.name));
+    let held = await alive();
+    for (let i = 0; i < 8 && old && held.has(LOCK + old); i++) { await new Promise(r => setTimeout(r, 100)); held = await alive(); }   // Neuladen: alte Seite endet gerade
+    const rd = con.transaction(['boards', 'sitzungen']), [recs, ses] = await Promise.all([reqP(rd.objectStore('boards').getAll()), reqP(rd.objectStore('sitzungen').getAll())]);
+    const dead = ses.filter(s => !held.has(LOCK + s.sid)).sort((a, b) => a.t - b.t), got = [];
+    let act = null;
+    for (const s of dead) for (const id of s.order) {
+      const r = recs.find(x => x.id === id && x.sid === s.sid);
+      if (!r || !Array.isArray(r.els)) continue;
+      const b = { ...r, fileHandle: r.fileHandle || null, undo: [], redo: [], x: 0, y: (s.view && s.view[id]) || 0 };
+      got.push(b); if (id === s.active) act = b;
+    }
+    db = con;
+    const tx = con.transaction('sitzungen', 'readwrite'); dead.forEach(s => tx.objectStore('sitzungen').delete(s.sid));
+    if (!got.length) return;
+    const names = new Set();                                      // „Unbenannt“-Nummern eindeutig halten
+    for (const b of got) if (!b.fileName) { while (names.has(b.no)) b.no++; names.add(b.no); }
+    savedIds = new Set(got.map(b => b.id));
+    if (editing) commitEdit();
+    if (isPristine()) { boards = got; enterBoard(act || got[got.length - 1]); }
+    else { while (names.has(cur.no)) cur.no++; boards = [...got, ...boards]; listSig = ''; setDirty(dirty); }   // schon losgeschrieben: dabei bleiben
+    persistNow();
+    toast(got.length > 1 ? `${got.length} Boards wiederhergestellt` : `Wiederhergestellt: ${boardLabel(got[0])}`, 2000);
+  });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) persistNow(); });
+window.addEventListener('pagehide', persistNow);
 
 // ===================================================================== Dialoge & Rechner
 const DLG_FOCUS = { dlgCalc: 'calcIn', dlgRand: 'randGo', dlgGroups: 'grpGo', dlgTimer: 'tmrStart' };   // v10.0
@@ -2901,11 +3144,23 @@ function scheduleSync() {
 function sendState(full) {
   const add = full ? els : els.filter(e => !knownByPeer.has(e));
   add.forEach(e => knownByPeer.add(e));
-  post({ type: 'state', full, order: els.map(e => e.id), add, W, H, mb, fmt: pageFmt, fileName });
+  post({ type: 'state', full, bid: IS_MIRROR ? remoteBid : cur.id, order: els.map(e => e.id), add, W, H, mb, fmt: pageFmt, fileName });
   lastSent = { els, H, mb, fmt: pageFmt, W };
 }
 function sendView() { post({ type: 'view', y: cont.scrollTop / scale() }); }
 function applyRemote(m) {
+  if (!IS_MIRROR && m.bid && m.bid !== cur.id) {       // v10.6: Nachzügler zu einem eben verlassenen Board
+    const b = boards.find(x => x.id === m.bid); if (!b) return;
+    const all = new Map([...b.els, ...m.add].map(e => [e.id, e]));
+    b.undo.push({ els: b.els, H: b.H, mb: b.mb, fmt: b.fmt }); b.redo = [];
+    Object.assign(b, { els: m.order.map(id => all.get(id)).filter(Boolean), mb: m.mb || [], H: m.H, dirty: true });
+    renderBoards(); schedulePersist(); return;
+  }
+  if (IS_MIRROR && m.full && m.bid !== remoteBid) {     // Hauptfenster hat gewechselt
+    if (editing) commitEdit();
+    if (remoteBid && lastSent.els !== els) { clearTimeout(syncTimer); sendState(false); }
+    remoteBid = m.bid; clearView(); fileHandle = null;
+  }
   const map = new Map(els.map(e => [e.id, e]));
   for (const e of m.add) { map.set(e.id, e); knownByPeer.add(e); }
   const newEls = m.order.map(id => map.get(id)).filter(Boolean);
@@ -2913,20 +3168,20 @@ function applyRemote(m) {
   applyingRemote = true;
   els = newEls; mb = m.mb || []; breakCache = null;
   if (m.fmt && m.fmt !== pageFmt) { pageFmt = m.fmt; setPageStyle(); }
-  if (m.fileName !== undefined) fileName = m.fileName;
+  if (m.fileName !== undefined && (IS_MIRROR || !fileName)) fileName = m.fileName;
   if (m.W !== W || m.H !== H) { W = m.W; H = m.H; applySize(); }
   pruneSel(); render(); syncPanel();
   lastSent = { els, H, mb, fmt: pageFmt, W };
   applyingRemote = false;
   for (const [id, p] of previews) if (p.done) dropPreview(id);
-  if (m.full) { awaitingFull = false; setDirty(false); if (!IS_MIRROR) {} } else setDirty(true);
+  if (m.full) { awaitingFull = false; const a = (remoteList || []).find(b => b.active); setDirty(!!(a && a.dirty)); } else setDirty(true);
 }
 window.addEventListener('message', e => {
   const m = e.data;
   if (!m || m.tb !== 1) return;
   if (m.type === 'hello') {                       // ein (neues) zweites Fenster meldet sich
     peer = e.source; knownByPeer = new WeakSet(); awaitingFull = false; followView = true;
-    sendState(true); sendView(); post({ type: 'follow', on: true }); syncPanel(); toast('Zweites Fenster verbunden', 1500); return;
+    sendState(true); post({ type: 'boards', list: boardList() }); sendView(); post({ type: 'follow', on: true }); syncPanel(); toast('Zweites Fenster verbunden', 1500); return;
   }
   if (e.source !== peer) return;
   if (m.type === 'state') applyRemote(m);
@@ -2937,6 +3192,12 @@ window.addEventListener('message', e => {
     }
   }
   else if (m.type === 'follow') { followView = !!m.on; syncPanel(); }
+  else if (m.type === 'boards' && IS_MIRROR) {
+    remoteList = m.list; const a = m.list.find(b => b.active);
+    if (a) { fileName = a.name || null; setDirty(a.dirty); }
+  }
+  else if (m.type === 'cmd' && !IS_MIRROR) { if (m.c === 'switch') switchTo(m.id); else if (m.c === 'close') closeBoard(m.id, true); else if (m.c === 'new') newBoard(); }
+  else if (m.type === 'open' && !IS_MIRROR) { if (m.handle) openHandles([m.handle]); else loadText(m.text, m.name, null, m.mod); }
   else if (m.type === 'needView') sendView();
   else if (m.type === 'editPreview') showPreview(m);
   else if (m.type === 'bye') { peer = null; syncPanel(); toast('Anderes Fenster wurde geschlossen', 2000); }
@@ -2960,11 +3221,13 @@ function openMirror() {
 window.addEventListener('resize', () => requestAnimationFrame(applySize));
 if ('ResizeObserver' in window) new ResizeObserver(() => applySize()).observe(cont);
 
+let ready = Promise.resolve();              // v10.6: erst wiederherstellen, dann per Doppelklick übergebene Dateien öffnen
 function init() {
   buildPanel(); setPageStyle();
   try { if (!barH && innerWidth < 700 && localStorage.getItem('wb2.collapsed') === null) { document.body.classList.add('collapsed'); $('collapse').textContent = '›'; } } catch (e) {}
   freshSize();
   setMode('draw'); applySize(); render(); setDirty(false);
+  ready = restoreBoards().catch(err => console.warn('Boards nicht wiederhergestellt:', err));
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
     navigator.serviceWorker.register('sw.js').catch(() => {});
   if (IS_MIRROR && window.opener) { peer = window.opener; awaitingFull = true; post({ type: 'hello' }); syncPanel(); }
@@ -2973,13 +3236,11 @@ function init() {
 init();
 // v9.8: Als App installiert, kann TERBiBOARD .svg-Dateien direkt öffnen (Doppelklick / „Öffnen mit“).
 // Der Dateizugriff (handle) bleibt erhalten, Strg+S speichert also in dieselbe Datei.
-if ('launchQueue' in window && !IS_MIRROR) launchQueue.setConsumer(async params => {
-  const h = params.files && params.files[0];
-  if (!h) return;
-  if (dirty && !confirm('Ungespeicherte Änderungen verwerfen und Datei öffnen?')) return;
-  try { const f = await h.getFile(); loadText(await f.text(), f.name, h); }
-  catch (err) { toast('Datei konnte nicht geöffnet werden'); }
+// v10.6: weitere Dateien kommen ins laufende Fenster (launch_handler im Manifest); das 2. Fenster reicht sie weiter.
+if ('launchQueue' in window) launchQueue.setConsumer(async params => {
+  if (!params.files || !params.files.length) return;
+  await ready; await openHandles(params.files);
 });
 // für Tests/Debugging
-window.WB2 = { get els() { return els; }, get H() { return H; }, get W() { return W; }, serialize, loadText, insertText, setMode, ACTIONS };
+window.WB2 = { get els() { return els; }, get H() { return H; }, get W() { return W; }, serialize, loadText, insertText, setMode, ACTIONS, get boards() { return boardList(); }, switchTo, closeBoard };
 })();

@@ -1,4 +1,4 @@
-# TERBiBOARD (Version 10.5, Stand 2026-12-23)
+# TERBiBOARD (Version 10.6, Stand 2026-12-24)
 
 ### Vorwort · Preface
 
@@ -206,6 +206,15 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 - **Als Popup:** *Auswahl*, *Einfügen*, *Seite*, *Datei*, *Extras* und *Ansicht* (Schriftgröße, Textrahmen, Zoom). Es ist immer nur eines offen. Es schließt sich nach der Aktion, beim Tippen daneben oder mit Esc; bei mehrfach nötigen Knöpfen (z. B. Zoom) bleibt es offen.
 - **Auswahl:** Ist etwas ausgewählt, wird *Auswahl* unten nur hervorgehoben und klappt nicht von selbst auf.
 
+## Version 10.6 – Mehrere Boards
+
+- **Umschalten:** Tipp auf den Dateinamen im Kopf öffnet die Liste der geöffneten Boards (• = ungespeichert, × = schließen, dazu „Neu“ und „Datei öffnen …“). Die Zahl neben dem Namen zeigt, wie viele Boards offen sind.
+- **Neu, Öffnen, Hineinziehen, Doppelklick:** legen ein weiteres Board an, statt das bisherige zu ersetzen. Mehrere Dateien auf einmal sind möglich. Eine schon geöffnete Datei wird nicht doppelt geöffnet, wo der Browser den Dateizugriff erlaubt (Chrome/Edge am PC).
+- **Je Board getrennt:** Inhalt, Rückgängig-Verlauf, Scrollstelle, Seitenformat, Datei. Kopieren und Einfügen (C / V) geht auch zwischen Boards.
+- **Wiederherstellung:** Offene Boards liegen in der IndexedDB des Browsers und sind nach Neuladen oder Neustart wieder da, auch ungespeicherte; der Rückgängig-Verlauf nicht. An gemeinsam genutzten Geräten Boards mit × schließen.
+- **Backups:** weiterhin 12 Plätze für alle Boards zusammen, das neueste Backup jedes Boards bleibt möglichst erhalten. Automatisch gesichert werden nur Boards mit ungespeicherten Änderungen.
+- **Zweites Fenster:** wechselt mit, die Liste ist in beiden Fenstern bedienbar.
+
 ## Lizenz
 
 - TERBiBOARD ist freie Software unter der **GNU General Public License v3.0** (`GPL-3.0-only`): Jede und jeder darf das Board nutzen, kopieren, verändern und weitergeben. Bedingungen: Copyright- und Lizenzhinweise bleiben erhalten (Herkunft wird genannt), und veränderte Fassungen werden ebenfalls unter der GPL-3.0 mit Quelltext weitergegeben. Keine Gewährleistung.
@@ -214,6 +223,7 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 
 ## Änderungsprotokoll
 
+- **v10.6 (2026-12-24):** Mehrere Boards gleichzeitig offen, Umschalten über den Dateinamen, Schließen in der Liste, Wiederherstellung nach Neustart, Backups je Board. Installierte App: weitere .svg-Dateien öffnen im laufenden Fenster (`launch_handler`). Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.5 (2026-12-23):** Leiste wahlweise links oder waagerecht unten, Bereiche dort als Popup. Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.4 (2026-12-23):** Zwei kleine Überraschungen eingebaut. Sie sind reine Anzeige und landen nie im Tafelbild, in der Datei oder im Druck. Wer sie findet, darf sie behalten. Einzeldatei aktualisiert.
 - **v10.3 (2026-12-04):** Der aktuelle Dateiname steht jetzt unter dem Logo (• = ungespeicherte Änderungen) und weiterhin im Fenstertitel. Eigener Knopf „Speichern unter“ ⇲ im Kopf neben 💾. Speichern und Speichern unter sind auch dort getrennt, wo nur heruntergeladen werden kann (Firefox, Android): „Speichern“ behält den Namen, „Speichern unter“ fragt nach einem neuen. Per Drag & Drop geöffnete Dateien merkt sich Chrome/Edge jetzt, Strg+S speichert dorthin. Vorwort (DE/EN) in README, Handbuch und Board-Hilfe. Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
