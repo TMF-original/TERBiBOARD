@@ -2617,7 +2617,7 @@ grpCheck();
 
 // ---- Countdown-Timer (Shift+T): läuft weiter, wenn der Dialog zu ist (kleine Anzeige oben rechts)
 const tmr = { total: 300, left: 300, end: 0, run: false, done: false, iv: 0, ac: null, blinkT: 0 };
-const TMR_S04 = 19 * 60 + 4;                          // v10.4: 19:04 läuft in Blau-Weiß
+const TMR_S04 = 5 * 60 + 4;                           // v10.7: 5:04 (Leetspeak für S04, vorher 19:04) läuft in Blau-Weiß
 function tmrFmt(sec) { sec = Math.max(0, Math.ceil(sec - 1e-6)); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
 function tmrSave() { lsSet('timer', { m: $('tmrMin').value, s: $('tmrSec').value, snd: $('tmrSound').checked }); }
 function tmrSetFromInputs() {

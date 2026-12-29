@@ -1,4 +1,4 @@
-# TERBiBOARD (Version 10.6, Stand 2026-12-24)
+# TERBiBOARD (Version 10.7, Stand 2026-12-29)
 
 ### Vorwort · Preface
 
@@ -223,6 +223,7 @@ Drei Unterrichtswerkzeuge als verschiebbare Dialoge (wie der Rechner), Panel „
 
 ## Änderungsprotokoll
 
+- **v10.7 (2026-12-29):** Eine der kleinen Überraschungen aus v10.4 hat einen neuen Auslöser. Einzeldatei aktualisiert.
 - **v10.6 (2026-12-24):** Mehrere Boards gleichzeitig offen, Umschalten über den Dateinamen, Schließen in der Liste, Wiederherstellung nach Neustart, Backups je Board. Installierte App: weitere .svg-Dateien öffnen im laufenden Fenster (`launch_handler`). Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.5 (2026-12-23):** Leiste wahlweise links oder waagerecht unten, Bereiche dort als Popup. Hilfe und Handbuch angepasst. Einzeldatei aktualisiert.
 - **v10.4 (2026-12-23):** Zwei kleine Überraschungen eingebaut. Sie sind reine Anzeige und landen nie im Tafelbild, in der Datei oder im Druck. Wer sie findet, darf sie behalten. Einzeldatei aktualisiert.
